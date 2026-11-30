@@ -22,6 +22,10 @@ The Game name row in project details opens the name editor. `PUT /api/v2/project
 
 To restore a custom name on another server, copy the complete project directory, including `.vn-stream/project.json`, to the matching engine directory and refresh the library.
 
+Windows games with the `windows_save_import` capability have a **Saves** tab for importing an existing Windows save folder. Choose the folder that contains the saves, then select the matching destination and preview the files. When the destination is missing, launch the game and make a save, then stop the game and return to this tab. If a verified title has a bundled all-CG save, it appears as a separate source. Confirming a preview backs up replaced files for download.
+
+The destination list includes existing `save`, `saves` and `savedata` directories at the game root and folders under the game's Wine Documents, AppData and Saved Games directories. Each upload accepts up to 1,024 files and 64 MiB, subject to the server's upload limit. The `/api/v2/projects/{project_id}/windows-saves` endpoints list destinations, receive the resumable folder upload, preview and apply the import, and download the resulting backup.
+
 ### When a public field changes
 
 Edit the FastAPI response or request model and its producer. From the repository root, run the generator, verify the result, then typecheck its consumers.

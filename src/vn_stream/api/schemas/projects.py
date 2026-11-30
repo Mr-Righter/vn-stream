@@ -78,6 +78,7 @@ class Capabilities(BaseModel):
     native_actions: bool
     exit_mode: str
     uses_original_engine_version: bool
+    windows_save_import: bool = False
 
 
 class DeletionTask(BaseModel):

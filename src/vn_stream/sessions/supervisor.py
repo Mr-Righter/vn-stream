@@ -137,10 +137,12 @@ class SessionManager:
                 # probe lease. Recheck under the lease inherited by our supervisor.
                 self._check_recovery(self._unowned_status())
                 cleanup_commands = ()
+                initial_canvas = None
                 if prepare is not None:
                     launch = prepare()
                     command, cwd, env = launch.command, launch.cwd, dict(launch.env)
                     cleanup_commands = launch.cleanup_commands
+                    initial_canvas = launch.initial_canvas
                     env["VN_STREAM_CANVAS_STRATEGY"] = launch.display_policy
                     env["VN_STREAM_ACTION_STRATEGY"] = launch.action_policy
                     if launch.canvas:
@@ -168,6 +170,7 @@ class SessionManager:
                             "session_id": uuid4().hex,
                             "command": command,
                             "cleanup_commands": cleanup_commands,
+                            "initial_canvas": initial_canvas,
                             "cwd": str(cwd.resolve()),
                             "env": env,
                             "state": str(self.state),

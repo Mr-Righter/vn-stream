@@ -129,7 +129,12 @@ def main():
 
                 size = config["env"].get("VN_STREAM_STATIC_CANVAS")
                 dimensions = tuple(map(int, size.split(","))) if size else None
-                canvas = WindowCanvas(Path(config["state"]), config["session_id"], dimensions)
+                canvas = WindowCanvas(
+                    Path(config["state"]),
+                    config["session_id"],
+                    dimensions,
+                    initial_canvas=config.get("initial_canvas"),
+                )
             config["env"].update(canvas.environment())
             state["display"] = canvas.status
         if os.environ.get("VN_STREAM_NATIVE_DISPLAY") == "selkies":

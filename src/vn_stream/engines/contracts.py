@@ -3,7 +3,7 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, Protocol, TypedDict
+from typing import Literal, NotRequired, Protocol, TypedDict
 
 EngineId = str
 
@@ -16,6 +16,7 @@ class Capabilities(TypedDict):
     native_actions: bool
     exit_mode: str
     uses_original_engine_version: bool
+    windows_save_import: NotRequired[bool]
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class LaunchPlan:
     display_policy: Literal["engine_report", "window"] = "window"
     action_policy: Literal["renpy", "none"] = "none"
     cleanup_commands: tuple[tuple[str, ...], ...] = ()
+    initial_canvas: tuple[int, int] | None = None
 
 
 class AssetProvider(Protocol):

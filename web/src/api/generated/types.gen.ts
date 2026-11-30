@@ -419,6 +419,10 @@ export type Capabilities = {
      * Uses Original Engine Version
      */
     uses_original_engine_version: boolean;
+    /**
+     * Windows Save Import
+     */
+    windows_save_import?: boolean;
 };
 
 /**
@@ -2215,6 +2219,27 @@ export type SuccessUnionSaveEntryArchivedSave = {
 };
 
 /**
+ * Success[WindowsSavePreview]
+ */
+export type SuccessWindowsSavePreview = {
+    data: WindowsSavePreview;
+};
+
+/**
+ * Success[WindowsSaveResult]
+ */
+export type SuccessWindowsSaveResult = {
+    data: WindowsSaveResult;
+};
+
+/**
+ * Success[WindowsSaveStatus]
+ */
+export type SuccessWindowsSaveStatus = {
+    data: WindowsSaveStatus;
+};
+
+/**
  * Success[list[Engine]]
  */
 export type SuccessListEngine = {
@@ -2352,6 +2377,136 @@ export type WindowsLaunchEntryRequest = {
      * Entry
      */
     entry: string;
+};
+
+/**
+ * WindowsSaveApply
+ */
+export type WindowsSaveApply = {
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Revision
+     */
+    revision: string;
+    /**
+     * Source
+     */
+    source: 'bundled' | 'upload';
+    /**
+     * Target Id
+     */
+    target_id?: string | null;
+    /**
+     * Upload Id
+     */
+    upload_id?: string | null;
+};
+
+/**
+ * WindowsSaveFile
+ */
+export type WindowsSaveFile = {
+    /**
+     * Conflict
+     */
+    conflict: boolean;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+};
+
+/**
+ * WindowsSavePreview
+ */
+export type WindowsSavePreview = {
+    /**
+     * Files
+     */
+    files: Array<WindowsSaveFile>;
+    /**
+     * Revision
+     */
+    revision: string;
+    /**
+     * Target Label
+     */
+    target_label: string;
+};
+
+/**
+ * WindowsSaveResult
+ */
+export type WindowsSaveResult = {
+    /**
+     * Backup Id
+     */
+    backup_id: string | null;
+    /**
+     * Imported
+     */
+    imported: number;
+};
+
+/**
+ * WindowsSaveSource
+ */
+export type WindowsSaveSource = {
+    /**
+     * Source
+     */
+    source: 'bundled' | 'upload';
+    /**
+     * Target Id
+     */
+    target_id?: string | null;
+    /**
+     * Upload Id
+     */
+    upload_id?: string | null;
+};
+
+/**
+ * WindowsSaveStatus
+ */
+export type WindowsSaveStatus = {
+    /**
+     * Bundled Target
+     */
+    bundled_target: string | null;
+    /**
+     * Prefix Ready
+     */
+    prefix_ready: boolean;
+    /**
+     * Targets
+     */
+    targets: Array<WindowsSaveTarget>;
+    /**
+     * Writable
+     */
+    writable: boolean;
+};
+
+/**
+ * WindowsSaveTarget
+ */
+export type WindowsSaveTarget = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
 };
 
 export type LoginApiV2AuthLoginPostData = {
@@ -5375,6 +5530,796 @@ export type StartApiV2ProjectsProjectIdStartPostResponses = {
 };
 
 export type StartApiV2ProjectsProjectIdStartPostResponse = StartApiV2ProjectsProjectIdStartPostResponses[keyof StartApiV2ProjectsProjectIdStartPostResponses];
+
+export type WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves';
+};
+
+export type WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetError = WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetErrors[keyof WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetErrors];
+
+export type WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessWindowsSaveStatus;
+};
+
+export type WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetResponse = WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetResponses[keyof WindowsSaveStatusApiV2ProjectsProjectIdWindowsSavesGetResponses];
+
+export type WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostData = {
+    body: WindowsSaveApply;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/apply';
+};
+
+export type WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostError = WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostErrors[keyof WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostErrors];
+
+export type WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessWindowsSaveResult;
+};
+
+export type WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostResponse = WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostResponses[keyof WindowsSaveApplyApiV2ProjectsProjectIdWindowsSavesApplyPostResponses];
+
+export type WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+        /**
+         * Backup Id
+         */
+        backup_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/backups/{backup_id}';
+};
+
+export type WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetError = WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetErrors[keyof WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetErrors];
+
+export type WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetResponse = WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetResponses[keyof WindowsSaveBackupApiV2ProjectsProjectIdWindowsSavesBackupsBackupIdGetResponses];
+
+export type WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostData = {
+    body: WindowsSaveSource;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/preview';
+};
+
+export type WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostError = WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostErrors[keyof WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostErrors];
+
+export type WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessWindowsSavePreview;
+};
+
+export type WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostResponse = WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostResponses[keyof WindowsSavePreviewApiV2ProjectsProjectIdWindowsSavesPreviewPostResponses];
+
+export type CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostData = {
+    body: DirectoryRequest;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads';
+};
+
+export type CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostError = CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostErrors[keyof CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostErrors];
+
+export type CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: SuccessDirectoryUpload;
+};
+
+export type CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostResponse = CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostResponses[keyof CreateApiV2ProjectsProjectIdWindowsSavesUploadsPostResponses];
+
+export type ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/active';
+};
+
+export type ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetError = ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetErrors[keyof ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetErrors];
+
+export type ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessUnionDirectoryUploadNoneType;
+};
+
+export type ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetResponse = ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetResponses[keyof ActiveApiV2ProjectsProjectIdWindowsSavesUploadsActiveGetResponses];
+
+export type CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/{uid}';
+};
+
+export type CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteError = CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteErrors[keyof CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteErrors];
+
+export type CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessCancellation;
+};
+
+export type CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteResponse = CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteResponses[keyof CancelApiV2ProjectsProjectIdWindowsSavesUploadsUidDeleteResponses];
+
+export type StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: {
+        /**
+         * Cursor
+         */
+        cursor?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/{uid}';
+};
+
+export type StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetError = StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetErrors[keyof StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetErrors];
+
+export type StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryUpload;
+};
+
+export type StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetResponse = StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetResponses[keyof StatusApiV2ProjectsProjectIdWindowsSavesUploadsUidGetResponses];
+
+export type CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/{uid}/complete';
+};
+
+export type CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostError = CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostErrors[keyof CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostErrors];
+
+export type CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryUpload;
+};
+
+export type CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostResponse = CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostResponses[keyof CompleteApiV2ProjectsProjectIdWindowsSavesUploadsUidCompletePostResponses];
+
+export type AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * File Id
+         */
+        file_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query: {
+        /**
+         * Offset Bytes
+         */
+        offset_bytes: number;
+    };
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/{uid}/files/{file_id}';
+};
+
+export type AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutError = AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutErrors[keyof AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutErrors];
+
+export type AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryFile;
+};
+
+export type AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutResponse = AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutResponses[keyof AppendApiV2ProjectsProjectIdWindowsSavesUploadsUidFilesFileIdPutResponses];
+
+export type ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostData = {
+    body: ManifestBatch;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/{uid}/manifest';
+};
+
+export type ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostError = ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostErrors[keyof ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostErrors];
+
+export type ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryFiles;
+};
+
+export type ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostResponse = ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostResponses[keyof ManifestApiV2ProjectsProjectIdWindowsSavesUploadsUidManifestPostResponses];
+
+export type SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/windows-saves/uploads/{uid}/seal';
+};
+
+export type SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostError = SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostErrors[keyof SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostErrors];
+
+export type SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryUpload;
+};
+
+export type SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostResponse = SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostResponses[keyof SealApiV2ProjectsProjectIdWindowsSavesUploadsUidSealPostResponses];
 
 export type RuntimesApiV2RuntimesGetData = {
     body?: never;

@@ -9,10 +9,11 @@ const STORAGE = 'vn-stream:directory-upload';
 type Entry = DirectoryFile;
 type Snapshot = DirectoryUploadRecord;
 type Selection = { name: string; total: number; files: { path: string; file: File }[] };
+type Options = { resourcePath?: string; storageKey?: string; invalidFolderMessage?: string };
 const cancelled = () => new DOMException('Cancelled', 'AbortError');
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Owns directory metadata and byte transfer; the existing import controller owns jobs. */
+/** Tracks staged folder metadata and byte transfer. Consumers own import operations. */
 export class DirectoryUpload {
   readonly supported = 'webkitdirectory' in document.createElement('input');
   snapshot: Snapshot | null = null;
@@ -24,10 +25,16 @@ export class DirectoryUpload {
   private cancelled = false;
   private chunkRequest: AbortController | null = null;
   private running: Promise<string> | null = null;
+  private readonly resourcePath: string;
+  private readonly storageKey: string;
+  private readonly invalidFolderMessage: string;
 
-  constructor(private changed: () => void) {
+  constructor(private changed: () => void, options: Options = {}) {
+    this.resourcePath = options.resourcePath ?? 'uploads/directories';
+    this.storageKey = options.storageKey ?? STORAGE;
+    this.invalidFolderMessage = options.invalidFolderMessage ?? 'ui.chooseOneCompleteGameFolder';
     try {
-      const value = JSON.parse(localStorage.getItem(STORAGE) || 'null');
+      const value = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
       if (value && typeof value.id === 'string' && /^[a-f0-9]{32}$/.test(value.id)) {
         this.savedId = value.id;
         this.requestId = typeof value.requestId === 'string' ? value.requestId : '';
@@ -62,10 +69,10 @@ export class DirectoryUpload {
     try {
       if (this.savedId)
         localStorage.setItem(
-          STORAGE,
+          this.storageKey,
           JSON.stringify({ id: this.savedId, requestId: this.requestId }),
         );
-      else localStorage.removeItem(STORAGE);
+      else localStorage.removeItem(this.storageKey);
     } catch {
       this.storageAvailable = false;
     }
@@ -82,7 +89,7 @@ export class DirectoryUpload {
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort(), 5000);
     try {
-      return await requestData<R>(`uploads/directories${suffix}`, {
+      return await requestData<R>(`${this.resourcePath}${suffix}`, {
         method,
         signal: controller.signal,
         ...(body === undefined ? {} : {
@@ -159,10 +166,10 @@ export class DirectoryUpload {
             /[\\:\u0000-\u001f\u007f]/.test(part),
         )
       ) {
-        throw new AppError('ui.chooseOneCompleteGameFolder');
+        throw new AppError(this.invalidFolderMessage);
       }
       const path = parts.join('/');
-      if (paths.has(path)) throw new AppError('ui.chooseOneCompleteGameFolder');
+      if (paths.has(path)) throw new AppError(this.invalidFolderMessage);
       paths.add(path);
       total += file.size;
       selected.push({ path, file });
@@ -199,7 +206,7 @@ export class DirectoryUpload {
     this.chunkRequest = controller;
     try {
       return await uploadBytes<Entry>(
-        `uploads/directories/${this.savedId}/files/${entry.file_id}?offset_bytes=${entry.offset_bytes}`,
+        `${this.resourcePath}/${this.savedId}/files/${entry.file_id}?offset_bytes=${entry.offset_bytes}`,
         file.slice(entry.offset_bytes, entry.offset_bytes + CHUNK),
         { signal: controller.signal, progress: (event) => {
           this.sentBytes = this.confirmed + event.loaded;
@@ -221,7 +228,7 @@ export class DirectoryUpload {
   }
   private async transfer() {
     if (!this.snapshot) {
-      if (!this.selection) throw new AppError('ui.chooseOneCompleteGameFolder');
+      if (!this.selection) throw new AppError(this.invalidFolderMessage);
       try {
         const result = await this.request<Snapshot>('', 'POST', {
           name: this.selection.name,

@@ -42,18 +42,19 @@ def test_shutdown_failure_does_not_skip_other_resources():
             raise RuntimeError(name)
 
     services = Services(
-        None,
-        SimpleNamespace(stop=lambda: close("session", True)),
-        SimpleNamespace(close=lambda: close("imports")),
-        SimpleNamespace(close=lambda: close("deletions", True)),
-        SimpleNamespace(close=lambda: close("assets")),
-        SimpleNamespace(
+        catalog=None,
+        sessions=SimpleNamespace(stop=lambda: close("session", True)),
+        imports=SimpleNamespace(close=lambda: close("imports")),
+        deletions=SimpleNamespace(close=lambda: close("deletions", True)),
+        assets=SimpleNamespace(close=lambda: close("assets")),
+        saves=SimpleNamespace(
             signing_jobs=SimpleNamespace(close=lambda: close("signing")),
             migrations=SimpleNamespace(close=lambda: close("migrations")),
         ),
-        None,
-        None,
-        SimpleNamespace(close=lambda: close("lease")),
+        windows_saves=None,
+        queries=None,
+        launcher=None,
+        lease=SimpleNamespace(close=lambda: close("lease")),
     )
     with pytest.raises(ExceptionGroup) as error:
         services.close()

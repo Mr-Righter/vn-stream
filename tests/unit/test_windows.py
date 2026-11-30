@@ -232,6 +232,46 @@ def test_windows_scanner_does_not_register_unreadable_empty_directory(library):
         project.chmod(0o755)
 
 
+def test_wine_starts_at_1080p_then_captures_the_measured_window(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from vn_stream.engines.windows import WindowsAdapter
+    from vn_stream.streaming.window_canvas import WindowCanvas
+
+    project = tmp_path / "game"
+    project.mkdir()
+    pe(project / "Game.exe", 0x8664)
+    inspection = replace(inspect_project(project, engine_id="windows"), entry="Game.exe")
+    runtime = {"path": str(tmp_path), "executable": "wine-run", "engine_id": "windows"}
+    plan = WindowsAdapter.prepare_launch(project, inspection, runtime, prefix=tmp_path / "state")
+    applied = []
+
+    def display(width, height):
+        applied.append((width, height))
+        return width, height
+
+    canvas = WindowCanvas(
+        tmp_path,
+        "session",
+        plan.canvas,
+        initial_canvas=plan.initial_canvas,
+        apply=display,
+        now=0,
+    )
+    canvas.environment()
+    assert applied == [(1920, 1080)]
+    assert canvas.status["ready"] is False
+    monkeypatch.setattr(
+        "vn_stream.streaming.window_canvas.window_geometry", lambda pid: ("0x1", 800, 600)
+    )
+    monkeypatch.setattr("subprocess.run", lambda *args, **kwargs: None)
+    canvas.pid = 100
+    assert canvas.poll(1)
+    assert applied == [(1920, 1080), (800, 600)]
+    assert canvas.status["capture"] == [800, 600]
+    assert canvas.status["ready"] is True
+
+
 def test_yuris_uif_game_uses_a_wine_desktop_for_fullscreen_rendering(tmp_path):
     from dataclasses import replace
 

@@ -38,6 +38,8 @@ Explicit Windows selection and discovery beneath `windows/` use the Windows adap
 
 The container packages Wine 10 with both x86 loaders. It stores the prefix and isolated home under `/data/wine-prefixes/{project_id}/`. Container startup prepares a private `/run/user/<uid>/` for Wine sockets, so Wine can reconnect even when the prefix is on a NAS volume that presents Unix permissions through ACLs. The session worker kills and waits for the corresponding wineserver before releasing the lease. If cleanup cannot be confirmed, restart the container to recover the session. A recognized game-local UIF pair uses a native winmm override. The legacy 32-bit YU-RIS layout with UIF starts in an 800 × 600 Wine virtual desktop to capture its fullscreen Direct3D output. Game compatibility and any additional dependencies must be verified per title.
 
+Standard Wine sessions prepare a 1920 × 1080 desktop before launch so games that size their renderer at startup do not inherit the previous game's desktop geometry. After launch, the observed game window determines the capture size.
+
 ## Verify a build
 
 Use a self-authored fixture or an isolated project copy with its own progress. Check recognition, an actual rendered frame, text, audio, input alignment, exit, and a save loaded after restart. For session changes, also exercise initial connection, reconnect within the lease, and cleanup after expiry. Record which game/build combinations reached each step. [Compatibility suites](../tests/compatibility) · [Lease tests](../tests/unit/test_player_lifecycle.py)

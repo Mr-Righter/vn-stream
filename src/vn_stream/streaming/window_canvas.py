@@ -45,20 +45,21 @@ def window_geometry(pid):
 
 
 class WindowCanvas(NativeCanvas):
-    def __init__(self, root, session_id, canvas=None, **kwargs):
+    def __init__(self, root, session_id, canvas=None, *, initial_canvas=None, **kwargs):
         super().__init__(root, session_id, **kwargs)
         self.pid = None
         self.window = None
         self.next_probe = 0
         self.observed = False
         self.canvas = canvas
+        self.initial_canvas = canvas or initial_canvas
         self.status["ready"] = False
 
     def environment(self):
-        # A configured script canvas is a display hint, not a claim of a ready frame.
-        if self.canvas:
+        # Prepare the display before launching the game. Readiness still requires a window.
+        if self.initial_canvas:
             try:
-                width, height = canvas_geometry(*self.canvas)
+                width, height = canvas_geometry(*self.initial_canvas)
                 self.apply((width + 7) // 8 * 8, (height + 1) // 2 * 2)
             except (ValueError, OSError, subprocess.SubprocessError):
                 self.status["diagnostic"] = "initial_display_failed"

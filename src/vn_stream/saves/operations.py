@@ -17,9 +17,18 @@ from vn_stream.i18n import text
 from vn_stream.projects.locations import initialize, project
 from vn_stream.saves.renpy import pickle_codec as save_codec
 from vn_stream.saves.renpy.signatures import Signatures
+from vn_stream.saves.windows_paths import (
+    MAX_SAVE_BYTES,
+    recovery_target,
+    remove_save,
+    replace_save,
+    snapshot,
+    validate_relative,
+)
 from vn_stream.storage.files import atomic_json, safe, sync_folder
 
 LOG = logging.getLogger(__name__)
+WINDOWS_IMPORT = "windows_save_import"
 
 
 class Saves:
@@ -158,7 +167,9 @@ class Saves:
         archived = {}
         for record_path in (self.root / project_id).glob("*/record.json"):
             record = json.loads(record_path.read_text())
-            if record["entries"] and any(entry["existed"] for entry in record["entries"]):
+            if record["kind"] != WINDOWS_IMPORT and any(
+                entry["existed"] for entry in record["entries"]
+            ):
                 archived[record["save_id"]] = dict(
                     id=record["save_id"], name=Path(record["entries"][0]["path"]).name
                 )
@@ -263,13 +274,20 @@ class Saves:
         request_id=None,
         preserve_mtime=False,
         expected_revision=None,
+        windows=None,
     ):
+        if (kind == WINDOWS_IMPORT) != (windows is not None):
+            raise ValueError(text("content.invalid"))
+        operation = uuid4().hex
+        folder = self.root / project_id / operation
+        if windows:
+            return self._commit_windows(
+                project_id, uid, paths, data, request_id, operation, folder, windows
+            )
         existing = [path for path in paths if path.exists()]
         original_revision = self.revision(existing) if existing else ""
         if expected_revision is not None and original_revision != expected_revision:
             raise ValueError(text("saves.changed"))
-        operation = uuid4().hex
-        folder = self.root / project_id / operation
         folder.mkdir(parents=True)
         entries = []
         for i, path in enumerate(paths):
@@ -305,18 +323,82 @@ class Saves:
                 default={"backup": None},
             )["backup"],
         )
+        return self._write_operation(record, folder, data, snapshot_only, preserve_mtime)
+
+    def _commit_windows(self, project_id, uid, paths, data, request_id, operation, folder, windows):
+        target = recovery_target(self.library, project_id, windows["scope"])
+        original = windows["original"]
+        folder.mkdir(parents=True)
+        entries = []
+        try:
+            for i, path in enumerate(paths):
+                relative = path.relative_to(target).as_posix()
+                safe(target, relative)
+                existed = original[path]
+                backup = str(i)
+                mtime = existed[1].st_mtime_ns if existed else None
+                if existed:
+                    replace_save(folder / backup, existed[0], "." + backup + ".new", mtime_ns=mtime)
+                entries.append(
+                    dict(
+                        path=str(path),
+                        relative=relative,
+                        backup=backup,
+                        existed=existed is not None,
+                        mtime_ns=mtime,
+                    )
+                )
+            for path, previous in original.items():
+                try:
+                    current = snapshot(path, len(previous[0]) if previous else 0, optional=True)
+                except (ValueError, OSError) as error:
+                    raise ValueError(text("saves.changed")) from error
+                if _snapshot_revision(previous) != _snapshot_revision(current):
+                    raise ValueError(text("saves.changed"))
+        except BaseException:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        record = dict(
+            id=operation,
+            project_id=project_id,
+            save_id=uid,
+            kind=WINDOWS_IMPORT,
+            created_at=time.time(),
+            entries=entries,
+            state="running",
+            request_id=request_id,
+            scope=windows["scope"],
+            receipt=windows["receipt"],
+        )
+        return self._write_operation(record, folder, data, False, False)
+
+    def _write_operation(self, record, folder, data, snapshot_only, preserve_mtime):
+        operation = record["id"]
+        windows = record["kind"] == WINDOWS_IMPORT
         atomic_json(folder / "record.json", record)
+        if windows:
+            sync_folder(folder.parent)
+            sync_folder(folder.parent.parent)
         with self.library.db.transaction() as db:
             db.execute(
                 "INSERT INTO content_operations VALUES (?,?,?,?,?)",
-                (operation, project_id, "saves", "running", json.dumps(record)),
+                (
+                    operation,
+                    record["project_id"],
+                    WINDOWS_IMPORT if windows else "saves",
+                    "running",
+                    json.dumps(record),
+                ),
             )
         try:
-            for item in entries:
+            for item in record["entries"]:
                 if snapshot_only:
                     continue
                 path = Path(item["path"])
                 current_data = data.get(path) if isinstance(data, dict) else data
+                if windows:
+                    replace_save(path, current_data, _windows_pending(operation, item))
+                    continue
                 if current_data is None:
                     path.unlink(missing_ok=True)
                 else:
@@ -347,6 +429,30 @@ class Saves:
         return record
 
     def rollback_files(self, record, folder):
+        if record["kind"] == WINDOWS_IMPORT:
+            target = recovery_target(self.library, record["project_id"], record["scope"])
+            paths = []
+            for entry in record["entries"]:
+                relative = entry["relative"]
+                validate_relative(relative)
+                path = safe(target, relative)
+                if path != Path(entry["path"]) or not entry["backup"].isdigit():
+                    raise ValueError(text("content.invalid"))
+                paths.append((entry, path))
+            remaining = MAX_SAVE_BYTES
+            for entry, path in paths:
+                pending = _windows_pending(record["id"], entry)
+                recovery = pending + ".recovery"
+                if entry["existed"]:
+                    data, _ = snapshot(folder / entry["backup"], remaining)
+                    remaining -= len(data)
+                    # A crash may have left an incomplete restore under the same name.
+                    remove_save(path, (recovery,))
+                    replace_save(path, data, recovery, mtime_ns=entry["mtime_ns"])
+                    remove_save(path, (pending,))
+                else:
+                    remove_save(path, (path.name, pending, recovery))
+            return
         p = project(self.library, record["project_id"])
         for entry in record["entries"]:
             path = Path(entry["path"])
@@ -365,7 +471,9 @@ class Saves:
     def recover(self):
         with self.library.db.transaction() as db:
             rows = db.execute(
-                "SELECT record FROM content_operations WHERE kind='saves' AND state IN ('running','recovering')"
+                "SELECT record FROM content_operations WHERE kind IN ('saves', ?) "
+                "AND state IN ('running','recovering')",
+                (WINDOWS_IMPORT,),
             ).fetchall()
         for row in rows:
             record = json.loads(row[0])
@@ -448,7 +556,11 @@ class Saves:
         result = []
         for record in (self.root / project_id).glob("*/record.json"):
             info = json.loads(record.read_text())
-            if info.get("save_id") == uid and any(entry["existed"] for entry in info["entries"]):
+            if (
+                info["kind"] != WINDOWS_IMPORT
+                and info.get("save_id") == uid
+                and any(entry["existed"] for entry in info["entries"])
+            ):
                 primary = next(
                     (
                         e
@@ -473,7 +585,7 @@ class Saves:
             raise KeyError(backup_id)
         folder = self.root / project_id / backup_id
         record = json.loads((folder / "record.json").read_text())
-        if record["save_id"] != uid:
+        if record["kind"] == WINDOWS_IMPORT or record["save_id"] != uid:
             raise KeyError(uid)
         entry = next(
             (e for e in record["entries"] if e["existed"] and e["backup"] == record.get("primary")),
@@ -512,3 +624,14 @@ class Saves:
             if not data.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValueError(text("content.invalid"))
             return data
+
+
+def _windows_pending(operation, entry):
+    return f".vn-stream-{operation}-{entry['backup']}.new"
+
+
+def _snapshot_revision(snapshot):
+    if snapshot is None:
+        return None
+    data, info = snapshot
+    return data, info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns

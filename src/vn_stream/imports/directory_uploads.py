@@ -5,12 +5,17 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import time
+from copy import copy
 from uuid import uuid4
 
 from vn_stream.i18n import text
+from vn_stream.storage.database import Database
 
 CHUNK = 8 * 1024**2
+SAVE_UPLOAD_MAX_BYTES = 64 * 1024**2
+SAVE_UPLOAD_MAX_FILES = 1024
 
 
 class DirectoryUploadError(ValueError):
@@ -20,15 +25,26 @@ class DirectoryUploadError(ValueError):
 
 
 class DirectoryUploads:
-    def __init__(self, library, jobs):
-        self.library = library
+    def __init__(self, library, jobs, *, project_saves=False):
         self.jobs = jobs
-        self.root = library.library_root / ".vn-stream-uploads"
+        self.scope = ""
+        self.project_saves = project_saves
+        self.db = (
+            Database(library.data / "database/windows-save-uploads.sqlite3")
+            if project_saves
+            else library.db
+        )
+        self.root = (
+            library.data / "uploads/windows-saves"
+            if project_saves
+            else library.library_root / ".vn-stream-uploads"
+        )
+        self.scope_clause = "scope = ?" if project_saves else "'' = ?"
         self.root.mkdir(mode=0o700, exist_ok=True)
         self.maximum = min(
             int(os.environ.get("VN_STREAM_UPLOAD_MAX_BYTES", 20 * 1024**3)), 20 * 1024**3
         )
-        with library.db.transaction() as db:
+        with self.db.transaction() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS directory_uploads (
                     id TEXT PRIMARY KEY, name TEXT NOT NULL, file_count INTEGER NOT NULL,
@@ -43,6 +59,26 @@ class DirectoryUploads:
                     upload_id TEXT NOT NULL, batch_id TEXT NOT NULL, digest TEXT NOT NULL,
                     file_ids TEXT NOT NULL, PRIMARY KEY(upload_id, batch_id));
             """)
+            if self.project_saves:
+                if "scope" not in {
+                    row[1] for row in db.execute("PRAGMA table_info(directory_uploads)")
+                }:
+                    db.execute(
+                        "ALTER TABLE directory_uploads ADD COLUMN scope TEXT NOT NULL DEFAULT ''"
+                    )
+                db.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS directory_uploads_project_scope "
+                    "ON directory_uploads(scope)"
+                )
+
+    def for_project_saves(self, project_id):
+        if not self.project_saves:
+            raise ValueError(text("content.invalid"))
+        self.valid_id(project_id)
+        uploads = copy(self)
+        uploads.scope = "windows-saves:" + project_id
+        uploads.maximum = min(self.maximum, SAVE_UPLOAD_MAX_BYTES)
+        return uploads
 
     @staticmethod
     def safe_path(path, *, name=False):
@@ -67,8 +103,12 @@ class DirectoryUploads:
 
     def record(self, uid):
         self.valid_id(uid)
-        with self.library.db.transaction() as db:
-            row = db.execute("SELECT * FROM directory_uploads WHERE id = ?", (uid,)).fetchone()
+        with self.db.transaction() as db:
+            row = db.execute(
+                "SELECT id, name, file_count, total_bytes, state, updated "
+                f"FROM directory_uploads WHERE id = ? AND {self.scope_clause}",
+                (uid, self.scope),
+            ).fetchone()
         if row is None:
             raise KeyError(uid)
         return dict(
@@ -80,7 +120,7 @@ class DirectoryUploads:
         return self.root / uid / "project"
 
     def _unbound(self, uid):
-        if self.jobs.bound_directory(uid):
+        if not self.project_saves and self.jobs.bound_directory(uid):
             raise DirectoryUploadError(409, text("errors.theFolderUploadIsAlreadyLinkedToAnImport"))
 
     def _touch(self, db, uid):
@@ -88,15 +128,24 @@ class DirectoryUploads:
 
     def create(self, name, file_count, total_bytes):
         self.safe_path(name, name=True)
-        if total_bytes > self.maximum:
+        if total_bytes > self.maximum or (self.scope and file_count > SAVE_UPLOAD_MAX_FILES):
             raise DirectoryUploadError(413, text("errors.theFolderUploadExceedsTheSizeLimit"))
-        with self.library.db.transaction() as db:
-            old = list(db.execute("SELECT id, updated FROM directory_uploads"))
+        with self.db.transaction() as db:
+            old = list(
+                db.execute(
+                    f"SELECT id, updated FROM directory_uploads WHERE {self.scope_clause}",
+                    (self.scope,),
+                )
+            )
         for uid, updated in old:
-            if time.time() - updated > 86400 and not self.jobs.bound_directory(uid):
+            if time.time() - updated > 86400 and (
+                self.project_saves or not self.jobs.bound_directory(uid)
+            ):
                 self.remove(uid)
-        with self.library.db.transaction() as db:
-            if db.execute("SELECT 1 FROM directory_uploads LIMIT 1").fetchone():
+        with self.db.transaction() as db:
+            if db.execute(
+                f"SELECT 1 FROM directory_uploads WHERE {self.scope_clause} LIMIT 1", (self.scope,)
+            ).fetchone():
                 raise DirectoryUploadError(
                     409, text("errors.completeOrCancelTheExistingFolderUploadFirst")
                 )
@@ -104,17 +153,31 @@ class DirectoryUploads:
             raise DirectoryUploadError(400, text("errors.notEnoughServerStorage"))
         uid = uuid4().hex
         # Commit ownership first so a restart/TTL can reclaim a partial mkdir.
-        with self.library.db.transaction() as db:
-            db.execute(
-                "INSERT INTO directory_uploads VALUES (?, ?, ?, ?, 'manifest', ?)",
-                (uid, name, file_count, total_bytes, time.time()),
-            )
+        with self.db.transaction() as db:
+            values = (uid, name, file_count, total_bytes, time.time())
+            if self.project_saves:
+                try:
+                    db.execute(
+                        "INSERT INTO directory_uploads VALUES (?, ?, ?, ?, 'manifest', ?, ?)",
+                        (*values, self.scope),
+                    )
+                except sqlite3.IntegrityError:
+                    raise DirectoryUploadError(
+                        409, text("errors.completeOrCancelTheExistingFolderUploadFirst")
+                    ) from None
+            else:
+                db.execute(
+                    "INSERT INTO directory_uploads VALUES (?, ?, ?, ?, 'manifest', ?)", values
+                )
         self.project(uid).mkdir(parents=True, mode=0o700)
         return self.status(uid)
 
     def active(self):
-        with self.library.db.transaction() as db:
-            row = db.execute("SELECT id FROM directory_uploads ORDER BY rowid LIMIT 1").fetchone()
+        with self.db.transaction() as db:
+            row = db.execute(
+                f"SELECT id FROM directory_uploads WHERE {self.scope_clause} ORDER BY rowid LIMIT 1",
+                (self.scope,),
+            ).fetchone()
         if not row:
             return None
         try:
@@ -123,14 +186,14 @@ class DirectoryUploads:
             if error.args != (row[0],):
                 raise
             # Successful import cleanup can remove this record after the ID lookup.
-            with self.library.db.transaction() as db:
+            with self.db.transaction() as db:
                 if db.execute("SELECT 1 FROM directory_uploads WHERE id = ?", row).fetchone():
                     raise
             return None
 
     def status(self, uid, cursor=0, limit=1000):
         record = self.record(uid)
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             count, size, uploaded = db.execute(
                 "SELECT COUNT(*), COALESCE(SUM(size), 0), COALESCE(SUM(offset), 0) "
                 "FROM directory_upload_files WHERE upload_id = ?",
@@ -160,7 +223,7 @@ class DirectoryUploads:
         self._unbound(uid)
         canonical = json.dumps(files, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
         digest = hashlib.sha256(canonical.encode()).hexdigest()
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             previous = db.execute(
                 "SELECT digest, file_ids FROM directory_upload_batches "
                 "WHERE upload_id = ? AND batch_id = ?",
@@ -241,7 +304,7 @@ class DirectoryUploads:
             raise DirectoryUploadError(
                 409, text("errors.theManifestDoesNotMatchTheDeclaredFileCount")
             )
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             db.execute(
                 "UPDATE directory_uploads SET state = 'uploading' WHERE id = ? "
                 "AND state = 'manifest'",
@@ -253,7 +316,7 @@ class DirectoryUploads:
     def file(self, uid, file_id):
         self.record(uid)
         self.valid_id(file_id)
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             row = db.execute(
                 "SELECT id, path, size, offset FROM directory_upload_files "
                 "WHERE upload_id = ? AND id = ?",
@@ -294,7 +357,7 @@ class DirectoryUploads:
         return entry, writer
 
     def commit_append(self, uid, entry, offset):
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             db.execute(
                 "UPDATE directory_upload_files SET offset = ? WHERE id = ? AND upload_id = ?",
                 (offset, entry["id"], uid),
@@ -307,7 +370,7 @@ class DirectoryUploads:
         self._unbound(uid)
         if record["state"] == "manifest":
             raise DirectoryUploadError(409, text("errors.sealTheFolderManifestFirst"))
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             entries = [
                 dict(zip(("id", "path", "size", "offset"), row, strict=True))
                 for row in db.execute(
@@ -330,7 +393,7 @@ class DirectoryUploads:
                 raise DirectoryUploadError(
                     409, text("errors.stagedFilesAreIncompleteCancelAndUploadAgain")
                 )
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             db.execute("UPDATE directory_uploads SET state = 'complete' WHERE id = ?", (uid,))
             self._touch(db, uid)
         return self.status(uid)
@@ -339,14 +402,23 @@ class DirectoryUploads:
         if self.record(uid)["state"] != "complete":
             raise DirectoryUploadError(409, text("errors.theFolderUploadIsNotComplete"))
         root = self.project(uid)
-        if root.is_symlink() or not root.is_dir():
+        if not root.is_dir() or any(path.is_symlink() for path in (root, *root.parents)):
             raise DirectoryUploadError(409, text("errors.folderUploadStagingFilesAreMissing"))
         return root
+
+    def save_files(self, uid):
+        root = self.source(uid)
+        with self.db.transaction() as db:
+            files = db.execute(
+                "SELECT path, size FROM directory_upload_files WHERE upload_id = ? ORDER BY path",
+                (uid,),
+            ).fetchall()
+        return root, files
 
     def remove(self, uid):
         self.record(uid)
         shutil.rmtree(self.root / uid, ignore_errors=False) if (self.root / uid).exists() else None
-        with self.library.db.transaction() as db:
+        with self.db.transaction() as db:
             db.execute("DELETE FROM directory_upload_files WHERE upload_id = ?", (uid,))
             db.execute("DELETE FROM directory_upload_batches WHERE upload_id = ?", (uid,))
             db.execute("DELETE FROM directory_uploads WHERE id = ?", (uid,))

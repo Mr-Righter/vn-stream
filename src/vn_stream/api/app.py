@@ -16,6 +16,7 @@ from vn_stream.api.routes.imports import import_job_routes
 from vn_stream.api.routes.player import player_routes
 from vn_stream.api.routes.transfers import transfer_routes
 from vn_stream.api.routes.web_app import web_app_routes
+from vn_stream.api.routes.windows_saves import windows_save_routes
 from vn_stream.api.schemas.envelopes import Failure, Success
 from vn_stream.api.schemas.projects import (
     DeletionTask,
@@ -249,6 +250,7 @@ def create_app(
 
     app.include_router(import_job_routes(jobs))
     app.include_router(directory_upload_routes(jobs))
+    app.include_router(windows_save_routes(services.windows_saves, jobs))
 
     def perform_import(path, password, *, uploaded=False, engine_id=None):
         try:

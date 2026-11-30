@@ -541,6 +541,46 @@ body {
   gap: var(--vn-space-md);
   min-width: 0;
 }
+.vn-windows-saves-fields {
+  display: grid;
+  gap: var(--vn-space-sm);
+  min-width: 0;
+}
+.vn-windows-saves-fields > .ant-btn {
+  justify-self: start;
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  text-align: start;
+}
+.vn-windows-save-review .ant-card-head-title,
+.vn-windows-save-path {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.vn-windows-save-files {
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius);
+}
+.vn-windows-save-files > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--vn-space-sm);
+  padding: var(--vn-space-xs) var(--vn-space-sm);
+}
+.vn-windows-save-files > li + li {
+  border-top: 1px solid var(--vn-border);
+}
+.vn-windows-save-files .ant-tag {
+  margin-inline-end: 0;
+}
 .vn-content-toolbar {
   display: flex;
   align-items: center;

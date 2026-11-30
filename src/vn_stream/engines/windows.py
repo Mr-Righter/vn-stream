@@ -129,6 +129,7 @@ class WindowsAdapter:
         "save_management": False,
         "save_editing": False,
         "save_migration": False,
+        "windows_save_import": True,
         "native_actions": False,
         "exit_mode": "stop",
         "uses_original_engine_version": False,
@@ -181,4 +182,6 @@ class WindowsAdapter:
             WINDOWS_ENGINE_ID,
             canvas=canvas,
             cleanup_commands=((server, f"{identity.st_dev}:{identity.st_ino}"),),
+            # Some games size their render target from the desktop at startup.
+            initial_canvas=(1920, 1080),
         )
