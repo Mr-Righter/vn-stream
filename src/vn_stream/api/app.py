@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from vn_stream.api.errors import install_error_handlers
 from vn_stream.api.middleware import RequestContextMiddleware
@@ -16,7 +15,7 @@ from vn_stream.api.routes.imports import import_job_routes
 from vn_stream.api.routes.player import player_routes
 from vn_stream.api.routes.save_files import save_file_routes
 from vn_stream.api.routes.transfers import transfer_routes
-from vn_stream.api.routes.web_app import web_app_routes
+from vn_stream.api.routes.web_app import WebStaticFiles, web_app_routes
 from vn_stream.api.routes.windows_saves import windows_save_routes
 from vn_stream.api.schemas.envelopes import Failure, Success
 from vn_stream.api.schemas.projects import (
@@ -352,5 +351,5 @@ def create_app(
         return success(sessions.stop())
 
     if web is not None and web.is_dir():
-        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+        app.mount("/", WebStaticFiles(directory=web, html=True), name="web")
     return app

@@ -276,7 +276,7 @@ test('failed stable entry also leaves a localized loading error', async ({ page 
       }),
     ),
   );
-  await page.route('**/login.js', (route) => route.abort());
+  await page.route((url) => url.pathname.endsWith('/login.js'), (route) => route.abort());
   await page.goto('/login');
   await expect(page.getByRole('alert')).toContainText('Unable to load');
 });

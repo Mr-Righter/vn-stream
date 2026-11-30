@@ -10,6 +10,8 @@
 
 The esbuild script packages these entries, shared code, styles, fonts and icons in `web/dist/`. The container serves the library under `/library/` and the player at `/`. Both reach the same-origin API at `/api/v2/`. Build API URLs through the shared path helper so a player's current page or hash cannot change the destination. [Web build](../web/build.mjs) · [API path helper](../web/src/api/paths.ts) · [Container routes](../containers/root/etc/nginx/vn-stream-locations.conf)
 
+The library HTML revalidates on navigation. The built library and login pages include a version in their script URLs so a browser can load the current entry and its matching chunks after an upgrade.
+
 ## Trace the runtime selector
 
 1. The project query asks the engine registry which runtime builds are available. The project response includes `recommendation`, `runtime_options`, a reason for each unavailable option, and project `capabilities`. The Python schema gives the public fields their wire names and types. [Project query](../src/vn_stream/projects/queries.py) · [Project schema](../src/vn_stream/api/schemas/projects.py)

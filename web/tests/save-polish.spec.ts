@@ -598,7 +598,7 @@ test('adjacent compact switches and text/number editors keep separate touch targ
   await page.screenshot({ path: '../var/save-ui-work/compact-editor-320.png', fullPage: true });
 });
 test('bootstrap compact spacing resolves before the application script loads', async ({ page }) => {
-  await page.route('**/main.js', (route) => route.abort());
+  await page.route((url) => url.pathname.endsWith('/main.js'), (route) => route.abort());
   await page.goto('/');
   const padding = await page.evaluate(() => {
     const probe = document.createElement('div');

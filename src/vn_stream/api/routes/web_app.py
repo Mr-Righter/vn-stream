@@ -1,10 +1,20 @@
-"""Public installation metadata; no game, credential or session information."""
+"""Browser assets and public installation metadata."""
 
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
 
 from vn_stream.ui import THEME
 from vn_stream.ui.installation import ICON_PATHS
+
+
+class WebStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if path in {".", "index.html", "main.js", "game-controls.js"}:
+            response.headers["Cache-Control"] = "private, no-cache"
+        return response
 
 
 def web_app_routes(prefix: str) -> APIRouter:

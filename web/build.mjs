@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 const visualTheme = JSON.parse(await readFile('../src/vn_stream/ui/theme.json', 'utf8'));
@@ -70,34 +71,6 @@ const loadFailure = `  let english = false;
   Object.assign(alert.style, { position:'fixed', top:'16px', left:'16px', right:'16px', zIndex:'2147483647', padding:'16px', borderRadius:${JSON.stringify(visualTheme.token.borderRadius + 'px')}, color:colors.colorErrorText, background:colors.colorBgElevated, border:'1px solid ' + colors.colorErrorText, font:${JSON.stringify(visualTheme.token.fontSize + 'px/' + visualTheme.token.lineHeight + ' ' + visualTheme.token.fontFamily)} });
   document.querySelector('#login-error')?.removeAttribute('role');
   document.body.append(alert);`;
-for (const file of ['index.html', 'login.html']) {
-    const source = (await readFile('dist/' + file, 'utf8'))
-        .replace(
-            'content="__VN_THEME_BACKGROUND__"',
-            `content="${visualTheme.modes.dark.colorBgLayout}"`,
-        )
-        .replace(
-            '</head>',
-            `<script>${bootstrap}</script><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./${fontStyles}"></head>`,
-        );
-    const output = source.replace(
-        /(data-i18n="([^"]+)"\s*>)[^<]*/g,
-        (_, open, key) =>
-            open +
-            (defaults[key] ?? '')
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;'),
-    );
-    const errorHandler = loadFailure
-        .replaceAll('&', '&amp;')
-        .replaceAll('"', '&quot;')
-        .replaceAll('<', '&lt;');
-    await writeFile(
-        'dist/' + file,
-        output.replace('<script type="module"', `<script onerror="${errorHandler}" type="module"`),
-    );
-}
 const result = await build({
     entryPoints: {
         main: 'src/main.tsx',
@@ -115,8 +88,9 @@ const result = await build({
     minify: true,
 });
 
-// Stable server entry names delegate to hashed application bundles. Catching
-// import failures here also covers a missing shared chunk during an upgrade.
+// Version the launchers with the script they serve, including the hashed bundle URL.
+const entryPages = { main: 'index.html', login: 'login.html' };
+const errorHandler = loadFailure.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 for (const [output, metadata] of Object.entries(result.metafile.outputs)) {
     if (!metadata.entryPoint) continue;
     const name = metadata.entryPoint
@@ -124,9 +98,7 @@ for (const [output, metadata] of Object.entries(result.metafile.outputs)) {
         .pop()
         .replace(/\.tsx?$/, '');
     const target = './' + output.replace(/^dist\//, '');
-    await writeFile(
-        `dist/${name}.js`,
-        `for (const path of ['./theme.css', ${JSON.stringify('./' + fontStyles)}]) {
+    const script = `for (const path of ['./theme.css', ${JSON.stringify('./' + fontStyles)}]) {
   const href = new URL(path, import.meta.url).href;
   if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href === href)) {
     const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = href; document.head.append(link);
@@ -137,7 +109,34 @@ entry.search = new URL(import.meta.url).search;
 import(entry.href).catch(() => {
 ${loadFailure}
 });
-`,
+`;
+    await writeFile(`dist/${name}.js`, script);
+
+    const file = entryPages[name];
+    if (!file) continue;
+    const version = createHash('sha256').update(script).digest('hex').slice(0, 16);
+    const source = (await readFile('dist/' + file, 'utf8'))
+        .replace(
+            'content="__VN_THEME_BACKGROUND__"',
+            `content="${visualTheme.modes.dark.colorBgLayout}"`,
+        )
+        .replace(
+            '</head>',
+            `<script>${bootstrap}</script><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./${fontStyles}"></head>`,
+        )
+        .replace(`src="./${name}.js"`, `src="./${name}.js?v=${version}"`);
+    const localized = source.replace(
+        /(data-i18n="([^"]+)"\s*>)[^<]*/g,
+        (_, open, key) =>
+            open +
+            (defaults[key] ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;'),
+    );
+    await writeFile(
+        'dist/' + file,
+        localized.replace('<script type="module"', `<script onerror="${errorHandler}" type="module"`),
     );
 }
 

@@ -12,6 +12,22 @@ from vn_stream.api.app import create_app
 PUBLIC = Path(__file__).resolve().parents[2] / "web/public"
 
 
+def test_library_entry_files_revalidate_after_an_upgrade(tmp_path):
+    web = tmp_path / "web"
+    web.mkdir()
+    for filename in ("index.html", "main.js", "game-controls.js"):
+        (web / filename).write_text("entry")
+    with TestClient(create_app(tmp_path / "data", [], "secret", web=web)) as c:
+        sign_in(c, "secret")
+        for path in ("/", "/index.html", "/main.js?v=abc", "/game-controls.js?v=abc"):
+            initial = c.get(path)
+            assert initial.status_code == 200
+            assert initial.headers.get("cache-control") == "private, no-cache"
+            revalidated = c.get(path, headers={"If-None-Match": initial.headers["etag"]})
+            assert revalidated.status_code == 304
+            assert revalidated.headers.get("cache-control") == "private, no-cache"
+
+
 @pytest.mark.parametrize("prefix,start", [("", "/"), ("/library", "/library/")])
 def test_public_install_metadata_has_one_origin_wide_identity(tmp_path, prefix, start):
     with TestClient(

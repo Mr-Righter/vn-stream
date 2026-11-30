@@ -1,5 +1,18 @@
 import { mockEnvelope, apiData, engineFixtures } from './api-fixtures.js';
 import { test, expect } from './fixtures.js';
+
+test('the refreshed library bypasses a cached entry from a previous release', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(/\/main\.js$/, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "import './chunks/removed-during-upgrade.js';",
+    }),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '管理菜单' })).toBeVisible({ timeout: 4_000 });
+});
+
 for (const path of ['/login', '/']) {
   test(`installation metadata agrees with the canonical manifest on ${path}`, async ({ page }) => {
     await page.goto(path);

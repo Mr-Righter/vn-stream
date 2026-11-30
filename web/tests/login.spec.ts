@@ -55,7 +55,7 @@ test('mobile login themes and language fit 320px', async ({ page }) => {
   ).toBeTruthy();
 });
 test('a blocked login script cannot submit a password in the URL', async ({ page }) => {
-  await page.route('**/login.js', (route) => route.abort());
+  await page.route((url) => url.pathname.endsWith('/login.js'), (route) => route.abort());
   await page.goto('/login');
   await expect(page.locator('#username')).toBeDisabled();
   await page.locator('#username').evaluate((node: HTMLInputElement) => {
