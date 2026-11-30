@@ -7,6 +7,7 @@ import {
   refreshProjects,
   retryProjectDeletion,
   startProject,
+  updateLaunchEntry,
 } from '../../api/library.js';
 import { getSession, stopSession, type Session } from '../../api/player.js';
 import type { Engine, Project, ProjectDeletion } from '../../api/types.js';
@@ -24,6 +25,7 @@ type Snapshot = {
   choices: Record<string, string>;
   notice: MessageInput | null;
   scanTruncated: boolean;
+  addedIds: string[];
 };
 export class LibraryController extends Store<Snapshot> {
   private refreshing: Promise<void> | null = null;
@@ -45,16 +47,17 @@ export class LibraryController extends Store<Snapshot> {
       choices: {},
       notice: null,
       scanTruncated: false,
+      addedIds: [],
     });
   }
   private async loadProjects(rescan: boolean) {
     if (!rescan) return listProjects();
-    const { data, headers } = await refreshProjects();
+    const { data, headers, addedIds } = await refreshProjects();
     this.scanSummary = message('library.refreshSummary', {
       added: Number(headers.get('X-Discovery-Added') ?? 0),
       warnings: Number(headers.get('X-Discovery-Warnings') ?? 0),
     });
-    this.update({ scanTruncated: headers.get('X-Discovery-Truncated') === 'true' });
+    this.update({ addedIds, scanTruncated: headers.get('X-Discovery-Truncated') === 'true' });
     return data;
   }
   notify = (notice: MessageInput) => {
@@ -76,6 +79,15 @@ export class LibraryController extends Store<Snapshot> {
   choose(game: Project, value: string) {
     this.update({ choices: { ...this.data.choices, [game.project_id]: value } });
   }
+  clearDiscovery = () => this.update({ addedIds: [] });
+  setLaunchEntry = async (game: Project, entry: string) => {
+    const updated = await updateLaunchEntry(game.project_id, entry);
+    await this.refreshing?.catch(() => {});
+    this.collectionRevision++;
+    this.update({ games: this.data.games.map((item) =>
+      item.project_id === updated.project_id ? updated : item,
+    ) });
+  };
   private async refreshSession() {
     if (this.checking) return this.checking;
     const revision = this.revision;

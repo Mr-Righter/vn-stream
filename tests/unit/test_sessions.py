@@ -431,3 +431,29 @@ def test_stop_releases_streams_and_lease_after_peer_closes_input(tmp_path):
     assert manager.stop()["state"] == "stopped"
     assert output.closed and lease.closed
     assert manager.process is None and manager.game_pid is None
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_runtime_cleanup_completes_before_the_session_lease_is_released(tmp_path, failure):
+    manager = SessionManager(tmp_path)
+    script = 'from pathlib import Path; Path("cleanup").touch(); '
+    script += "raise SystemExit(2)" if failure else "raise SystemExit(0)"
+    plan = LaunchPlan(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        {},
+        tmp_path,
+        "windows",
+        cleanup_commands=((sys.executable, "-c", script),),
+    )
+    try:
+        manager.start("windows", [], tmp_path, {}, prepare=lambda: plan)
+        stopped = manager.stop()
+        assert (tmp_path / "cleanup").exists()
+        if failure:
+            assert stopped["state"] == "recovering"
+            with pytest.raises(ValueError):
+                manager.start("next", [sys.executable, "-c", "pass"], tmp_path, {})
+        else:
+            assert stopped["state"] == "stopped"
+    finally:
+        manager.stop()

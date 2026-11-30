@@ -1,8 +1,10 @@
 """Project command contracts; unknown fields are rejected."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
-from vn_stream.api.schemas.envelopes import ErrorMessage, Timestamp, from_record
+from vn_stream.api.schemas.envelopes import ErrorMessage, Success, Timestamp, from_record
 from vn_stream.engines.contracts import EngineId
 
 
@@ -87,6 +89,21 @@ class DeletionTask(BaseModel):
     messages: dict[str, ErrorMessage] | None = None
 
 
+class WindowsLaunchEntryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entry: str = Field(min_length=1, max_length=255)
+
+
+class WindowsExecutable(BaseModel):
+    path: str
+    architecture: Literal["x86", "x86_64"]
+
+
+class WindowsLaunch(BaseModel):
+    entry: str | None
+    candidates: list[WindowsExecutable]
+
+
 class Project(BaseModel):
     project_id: str
     name: str
@@ -110,6 +127,15 @@ class Project(BaseModel):
     runtime_override: str | None
     recommendation: RuntimeRecommendation
     deletion: DeletionTask | None
+    windows_launch: WindowsLaunch | None = None
+
+
+class Discovery(BaseModel):
+    added_project_ids: list[str]
+
+
+class RefreshedProjects(Success[list[Project]]):
+    discovery: Discovery
 
 
 class RenderGeometry(BaseModel):

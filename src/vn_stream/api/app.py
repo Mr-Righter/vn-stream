@@ -22,11 +22,13 @@ from vn_stream.api.schemas.projects import (
     Engine,
     ImportRequest,
     Project,
+    RefreshedProjects,
     Runtime,
     RuntimeRelease,
     Session,
     StartRequest,
     Stream,
+    WindowsLaunchEntryRequest,
 )
 from vn_stream.api.schemas.serialization import success
 from vn_stream.assets.archive_index import image_type
@@ -106,7 +108,7 @@ def create_app(
 
     @app.post(
         "/api/v2/projects/refresh",
-        response_model=Success[list[Project]],
+        response_model=RefreshedProjects,
         response_model_exclude_unset=True,
     )
     def refresh_games(response: Response):
@@ -121,9 +123,10 @@ def create_app(
         response.headers["X-Discovery-Warnings"] = str(found["warnings"])
         response.headers["X-Discovery-Truncated"] = str(found["truncated"]).lower()
         installed = available_runtimes(data / "runtimes", ADAPTERS)
-        return success(
-            [describe_game(game, refresh=True, installed=installed) for game in library.list()]
-        )
+        return {
+            **success([describe_game(game, refresh=True, installed=installed) for game in library.list()]),
+            "discovery": {"added_project_ids": found["added_project_ids"]},
+        }
 
     def find_game(project_id):
         try:
@@ -277,6 +280,24 @@ def create_app(
     from vn_stream.application.game_launcher import ProjectStartError
 
     launcher = services.launcher
+
+    @app.put(
+        "/api/v2/projects/{project_id}/launch-entry",
+        response_model=Success[Project],
+        response_model_exclude_unset=True,
+    )
+    def set_launch_entry(project_id: str, request: WindowsLaunchEntryRequest):
+        try:
+            return success(describe_game(launcher.set_launch_entry(project_id, request.entry)))
+        except KeyError:
+            raise HTTPException(404, text("errors.gameNotFound")) from None
+        except ValueError as error:
+            raise HTTPException(409, error.args[0]) from error
+        except OSError as error:
+            logging.getLogger(__name__).error(
+                "Launch entry update failed: errno=%s", error.errno
+            )
+            raise HTTPException(400, text("windows.entryWriteFailed")) from error
 
     @app.post(
         "/api/v2/projects/{project_id}/start",

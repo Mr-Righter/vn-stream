@@ -185,26 +185,39 @@ def normalize_project(staging: Path, *, apk: bool, engine_id=None) -> Path:
             shutil.copyfile(private, output / "private.mp3")
         return output
     from vn_stream.engines.registry import inspect_project
+    from vn_stream.engines.windows import WINDOWS_ENGINE_ID
 
-    candidates = []
-    stack = [(staging, 0)]
-    examined = 0
-    while stack:
-        path, depth = stack.pop()
-        examined += 1
-        if examined > 100000 or depth > 32:
-            raise ValueError(text("engine.unrecognized"))
-        result = inspect_project(path)
-        if result.engine_id is not None or result.status == "conflict":
-            candidates.append(path)
-            continue
-        stack.extend(
-            (p, depth + 1)
-            for p in path.iterdir()
-            if p.is_dir() and not p.is_symlink() and not p.name.startswith(".")
-        )
+    def roots(*, windows):
+        candidates = []
+        stack = [(staging, 0)]
+        examined = 0
+        while stack:
+            path, depth = stack.pop()
+            examined += 1
+            if examined > 100000 or depth > 32:
+                raise ValueError(text("engine.unrecognized"))
+            result = inspect_project(
+                path, engine_id=WINDOWS_ENGINE_ID if windows else None, include_fallback=False
+            )
+            recognized = (
+                bool(result.executables) if windows
+                else result.engine_id is not None or result.status == "conflict"
+            )
+            if recognized:
+                candidates.append(path)
+                continue
+            stack.extend(
+                (p, depth + 1)
+                for p in path.iterdir()
+                if p.is_dir() and not p.is_symlink() and not p.name.startswith(".")
+            )
+        return candidates
+
+    candidates = roots(windows=engine_id == WINDOWS_ENGINE_ID)
+    if not candidates and engine_id is None:
+        candidates = roots(windows=True)
     if len(candidates) != 1:
-        raise ValueError(text("errors.exactlyOneRenPyProjectRootIsRequired"))
+        raise ValueError(text("errors.exactlyOneProjectRootIsRequired"))
     if engine_id and inspect_project(candidates[0], engine_id=engine_id).engine_id is None:
         raise ValueError(text("engine.unrecognized"))
     return candidates[0]

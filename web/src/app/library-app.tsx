@@ -177,6 +177,7 @@ export function LibraryApp({
             runtimeChoice={library.choice(game)}
             actions={{
               chooseRuntime: (value) => library.choose(game, value),
+              setLaunchEntry: (entry) => library.setLaunchEntry(game, entry),
               changeTab: (tab) => navigateContent(contentHash(game.project_id, tab)),
               play: () => {
                 void confirmDraftNavigation(() => {

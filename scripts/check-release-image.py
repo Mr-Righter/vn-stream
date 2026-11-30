@@ -53,8 +53,8 @@ def verify_http(origin: str, password: str, native_lock: dict) -> None:
     with client.open(origin + "/api/v2/runtimes", timeout=10) as response:
         runtimes = json.load(response)["data"]
     check(
-        Counter(runtime["engine_id"] for runtime in runtimes) == {"renpy": 9, "ons": 4, "krkr": 2},
-        "Expected nine Ren'Py, four ONScripter and two Kirikiri runtimes",
+        Counter(runtime["engine_id"] for runtime in runtimes) == {"renpy": 9, "ons": 4, "krkr": 2, "windows": 1},
+        "Expected nine Ren'Py, four ONScripter, two Kirikiri and one Wine runtime",
     )
     native = {
         runtime["runtime_id"]: runtime for runtime in runtimes if runtime["engine_id"] != "renpy"
@@ -128,6 +128,10 @@ def verify_image(image: str, *, isolated: bool) -> None:
                 "Image is missing the matching corresponding-source provenance",
             )
         verify_http(f"http://127.0.0.1:{port}", password, native_lock)
+        check(
+            docker("exec", "--user", "abc", container, "wine", "--version").startswith("wine-10.0"),
+            "The packaged Wine runner is unavailable",
+        )
         docker("exec", container, "test", "!", "-e", "/config/ssl")
         docker("exec", "--user", "abc", container, "test", "!", "-w", BUNDLE)
         check(
@@ -150,7 +154,7 @@ def verify_image(image: str, *, isolated: bool) -> None:
     finally:
         docker("rm", "--force", "--volumes", container)
     print(
-        f"Verified {image} ({metadata['Size'] / 1024**2:.0f} MiB), 15 runtimes, sign-in and web app icons"
+        f"Verified {image} ({metadata['Size'] / 1024**2:.0f} MiB), 16 runtimes, sign-in and web app icons"
     )
 
 

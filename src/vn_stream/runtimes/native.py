@@ -27,9 +27,9 @@ def resolve_native_runtime(inspection, installed):
     )
 
 
-def native_environment(project, runtime):
-    home = _file(project, ".vn-stream/home")
-    home.mkdir(parents=True, exist_ok=True)
+def native_environment(project, runtime, *, home=None):
+    home = home or _file(project, ".vn-stream/home")
+    home.mkdir(mode=0o700, parents=True, exist_ok=True)
     executable = _file(Path(runtime["path"]), runtime["executable"])
     from vn_stream.runtimes.catalog import verify_binary, verify_resources
 

@@ -54,6 +54,8 @@ export function LibraryPage({ library }: { library: LibraryController }) {
     );
   const groups = recent ? ['recent'] : [...new Set(sorted.map((game) => groupKey(game.name)))];
   const current = state.games.find((game) => game.project_id === state.session.project_id);
+  const addedIds = new Set(state.addedIds);
+  const discovered = state.games.filter((game) => addedIds.has(game.project_id));
   return (
     <div id="catalog">
       <Segmented
@@ -98,6 +100,22 @@ export function LibraryPage({ library }: { library: LibraryController }) {
           ]}
         />
       </div>
+      {discovered.length > 0 && (
+        <Alert
+          title={t('library.newlyDiscovered')}
+          type="info"
+          closable={{ onClose: library.clearDiscovery }}
+          description={
+            <ul>
+              {discovered.map((game) => (
+                <li key={game.project_id}>
+                  <a href={contentHash(game.project_id, 'info')}>{game.name}</a>
+                </li>
+              ))}
+            </ul>
+          }
+        />
+      )}
       <div id="active">
         {state.session.state === 'running' && (
           <Button

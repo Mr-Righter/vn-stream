@@ -55,6 +55,26 @@ def finish(process: subprocess.Popen, *, terminate: bool) -> int:
     return process.wait()
 
 
+def finish_runtime(config: dict) -> bool:
+    deadline = time.monotonic() + 5
+    for command in config.get("cleanup_commands", ()):
+        try:
+            subprocess.run(
+                command,
+                cwd=config["cwd"],
+                env={**os.environ, **config["env"]},
+                stdin=subprocess.DEVNULL,
+                stdout=sys.stderr,
+                stderr=sys.stderr,
+                check=True,
+                timeout=max(0.05, deadline - time.monotonic()),
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"Runtime cleanup failed: {error}", file=sys.stderr, flush=True)
+            return False
+    return True
+
+
 def main():
     sys.path.insert(0, str(Path(__file__).parent))
     from history import record_session
@@ -213,6 +233,9 @@ def main():
             exit_code=code,
             reason=reason or "game_exit",
         )
+        if game is not None and not finish_runtime(config):
+            # An orphan may still own the runtime. A new worker must fail closed in this scope.
+            state.update(state="running", reason="runtime_cleanup_failed")
         if started is not None:
             record_session(
                 Path(config["state"]),

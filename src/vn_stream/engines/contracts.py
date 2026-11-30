@@ -19,6 +19,12 @@ class Capabilities(TypedDict):
 
 
 @dataclass(frozen=True)
+class ExecutableCandidate:
+    path: str
+    architecture: Literal["x86", "x86_64"]
+
+
+@dataclass(frozen=True)
 class Inspection:
     engine_id: str | None
     status: str
@@ -30,6 +36,7 @@ class Inspection:
     save_directory: str | None = None
     encoding: str | None = None
     capabilities: Mapping[str, object] = field(default_factory=dict)
+    executables: tuple[ExecutableCandidate, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,7 @@ class LaunchPlan:
     canvas: tuple[int, int] | None = None
     display_policy: Literal["engine_report", "window"] = "window"
     action_policy: Literal["renpy", "none"] = "none"
+    cleanup_commands: tuple[tuple[str, ...], ...] = ()
 
 
 class AssetProvider(Protocol):

@@ -990,6 +990,22 @@
         "title": "DirectoryUpload",
         "type": "object"
       },
+      "Discovery": {
+        "properties": {
+          "added_project_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added Project Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added_project_ids"
+        ],
+        "title": "Discovery",
+        "type": "object"
+      },
       "DisplayState": {
         "properties": {
           "capture": {
@@ -2517,6 +2533,16 @@
               }
             ],
             "title": "Size Bytes"
+          },
+          "windows_launch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowsLaunch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2572,6 +2598,26 @@
           "warnings"
         ],
         "title": "Recognition",
+        "type": "object"
+      },
+      "RefreshedProjects": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "discovery": {
+            "$ref": "#/components/schemas/Discovery"
+          }
+        },
+        "required": [
+          "data",
+          "discovery"
+        ],
+        "title": "RefreshedProjects",
         "type": "object"
       },
       "RenderGeometry": {
@@ -4104,6 +4150,72 @@
         ],
         "title": "UploadRequest",
         "type": "object"
+      },
+      "WindowsExecutable": {
+        "properties": {
+          "architecture": {
+            "enum": [
+              "x86",
+              "x86_64"
+            ],
+            "title": "Architecture",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "architecture"
+        ],
+        "title": "WindowsExecutable",
+        "type": "object"
+      },
+      "WindowsLaunch": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/WindowsExecutable"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry"
+          }
+        },
+        "required": [
+          "entry",
+          "candidates"
+        ],
+        "title": "WindowsLaunch",
+        "type": "object"
+      },
+      "WindowsLaunchEntryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entry": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Entry",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry"
+        ],
+        "title": "WindowsLaunchEntryRequest",
+        "type": "object"
       }
     }
   },
@@ -5149,7 +5261,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Success_list_Project__"
+                  "$ref": "#/components/schemas/RefreshedProjects"
                 }
               }
             },
@@ -7356,6 +7468,135 @@
           }
         },
         "summary": "Icon"
+      }
+    },
+    "/api/v2/projects/{project_id}/launch-entry": {
+      "put": {
+        "operationId": "set_launch_entry_api_v2_projects__project_id__launch_entry_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WindowsLaunchEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success_Project_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Set Launch Entry"
       }
     },
     "/api/v2/projects/{project_id}/saves": {

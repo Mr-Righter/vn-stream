@@ -5,12 +5,13 @@ import os
 from pathlib import Path
 
 from vn_stream.engines.registry import inspect_project
+from vn_stream.engines.windows import WINDOWS_ENGINE_ID
 
 log = logging.getLogger(__name__)
 
 
 def discover(library, *, max_depth=4, max_directories=5000):
-    result = dict(added=0, warnings=0, truncated=False, directories=0)
+    result = dict(added=0, added_project_ids=[], warnings=0, truncated=False, directories=0)
     protected = [
         (library.data / name).resolve()
         for name in ("state", "tmp", "cache", "logs", "runtimes", "backups", "uploads/archives")
@@ -20,6 +21,7 @@ def discover(library, *, max_depth=4, max_directories=5000):
     stack = [(p, 0) for p in reversed(library.discovery_roots)]
     visited = set()
     known = {g.project_id for g in library.list()}
+    windows = library.category_directories()[WINDOWS_ENGINE_ID]
     entries = 0
     with library.lock:
         while stack:
@@ -35,14 +37,25 @@ def discover(library, *, max_depth=4, max_directories=5000):
             try:
                 if path.is_symlink() or any(path == p or path.is_relative_to(p) for p in protected):
                     continue
-                if inspect_project(path).status != "unknown" or (path / "game").is_dir():
+                windows_game = path != windows and path.is_relative_to(windows)
+                inspection = inspect_project(
+                    path, engine_id=WINDOWS_ENGINE_ID if windows_game else None,
+                    include_fallback=False,
+                )
+                candidate = (
+                    bool(inspection.executables) if windows_game
+                    else inspection.status != "unknown" or (path / "game").is_dir()
+                )
+                if path != windows and candidate:
                     # A candidate is never searched for additional nested games.
-                    inspection = inspect_project(path)
                     library.check_source_location(path)
                     library.check_classification(path, inspection.engine_id)
-                    game = library.register(path, path.name)
+                    game = library.register(
+                        path, path.name, engine_id=WINDOWS_ENGINE_ID if windows_game else None
+                    )
                     if game.project_id not in known:
                         result["added"] += 1
+                        result["added_project_ids"].append(game.project_id)
                         known.add(game.project_id)
                     continue
                 if depth >= max_depth:

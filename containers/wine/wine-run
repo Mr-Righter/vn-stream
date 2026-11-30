@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+: "${WINEPREFIX:?Set the project Wine prefix}"
+if [ ! -f "$WINEPREFIX/system.reg" ]; then
+    WINEDLLOVERRIDES='mscoree,mshtml=' /usr/bin/wineboot --init
+fi
+exec /usr/bin/wine "$@"

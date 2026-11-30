@@ -16,6 +16,8 @@ The esbuild script packages these entries, shared code, styles, fonts and icons 
 2. The library API client reads the response using the generated `Project` type. The project overview renders the recommendation, disables unavailable builds and translates their reasons. Game details uses the capabilities to decide which tabs to offer. [Library API](../web/src/api/library.ts) · [Runtime selector](../web/src/features/project-details/project-overview.tsx) · [Game details](../web/src/features/project-details/game-details.tsx)
 3. On Play, the library controller checks the session. To start a game, it submits the chosen `runtime_id`, or `null` for automatic selection, to `POST /api/v2/projects/{project_id}/start`. The backend checks availability again. After a successful start or resume, the controller navigates the current tab to the stream URL. [Library controller](../web/src/features/library/library-controller.ts) · [Launcher](../src/vn_stream/application/game_launcher.py)
 
+Windows project details include `windows_launch` with the saved entry and current PE candidates. `PUT /api/v2/projects/{project_id}/launch-entry` saves the selected filename. The normal Play request still chooses the runtime. The refresh endpoint includes `discovery.added_project_ids` for the newly discovered games list.
+
 ### When a public field changes
 
 Edit the FastAPI response or request model and its producer. From the repository root, run the generator, verify the result, then typecheck its consumers.

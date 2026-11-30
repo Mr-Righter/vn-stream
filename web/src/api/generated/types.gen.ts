@@ -592,6 +592,16 @@ export type DirectoryUpload = {
 };
 
 /**
+ * Discovery
+ */
+export type Discovery = {
+    /**
+     * Added Project Ids
+     */
+    added_project_ids: Array<string>;
+};
+
+/**
  * DisplayState
  */
 export type DisplayState = {
@@ -1403,6 +1413,7 @@ export type Project = {
      * Size Bytes
      */
     size_bytes: number | null;
+    windows_launch?: WindowsLaunch | null;
 };
 
 /**
@@ -1421,6 +1432,17 @@ export type Recognition = {
      * Warnings
      */
     warnings: Array<string>;
+};
+
+/**
+ * RefreshedProjects
+ */
+export type RefreshedProjects = {
+    /**
+     * Data
+     */
+    data: Array<Project>;
+    discovery: Discovery;
 };
 
 /**
@@ -2280,6 +2302,44 @@ export type UploadRequest = {
     size_bytes: number;
 };
 
+/**
+ * WindowsExecutable
+ */
+export type WindowsExecutable = {
+    /**
+     * Architecture
+     */
+    architecture: 'x86' | 'x86_64';
+    /**
+     * Path
+     */
+    path: string;
+};
+
+/**
+ * WindowsLaunch
+ */
+export type WindowsLaunch = {
+    /**
+     * Candidates
+     */
+    candidates: Array<WindowsExecutable>;
+    /**
+     * Entry
+     */
+    entry: string | null;
+};
+
+/**
+ * WindowsLaunchEntryRequest
+ */
+export type WindowsLaunchEntryRequest = {
+    /**
+     * Entry
+     */
+    entry: string;
+};
+
 export type LoginApiV2AuthLoginPostData = {
     body: Login;
     path?: never;
@@ -2854,7 +2914,7 @@ export type RefreshGamesApiV2ProjectsRefreshPostResponses = {
     /**
      * Successful Response
      */
-    200: SuccessListProject;
+    200: RefreshedProjects;
 };
 
 export type RefreshGamesApiV2ProjectsRefreshPostResponse = RefreshGamesApiV2ProjectsRefreshPostResponses[keyof RefreshGamesApiV2ProjectsRefreshPostResponses];
@@ -3935,6 +3995,68 @@ export type IconApiV2ProjectsProjectIdIconGetResponses = {
      */
     200: unknown;
 };
+
+export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutData = {
+    body: WindowsLaunchEntryRequest;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/launch-entry';
+};
+
+export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutError = SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutErrors[keyof SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutErrors];
+
+export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessProject;
+};
+
+export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponse = SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponses[keyof SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponses];
 
 export type ListSavesApiV2ProjectsProjectIdSavesGetData = {
     body?: never;

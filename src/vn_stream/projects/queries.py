@@ -8,9 +8,9 @@ from vn_stream.engines.registry import (
     ADAPTERS,
     capabilities,
     describe_engine,
-    inspect_project,
     project_runtimes,
 )
+from vn_stream.engines.windows import WINDOWS_ENGINE_ID
 from vn_stream.projects.metadata import game_info
 from vn_stream.runtimes.catalog import available_runtimes
 from vn_stream.sessions.history import summary
@@ -27,7 +27,7 @@ class ProjectQueries:
         inspection = (
             Inspection(game.engine_id, "import_record", engine_version=game.engine_version)
             if minimal
-            else inspect_project(project, engine_id=game.engine_id)
+            else self.catalog.inspect_game(game)
         )
         if (
             inspection.engine_version is None
@@ -60,8 +60,17 @@ class ProjectQueries:
         recommendation, runtime_options = project_runtimes(project, inspection, installed)
         engine = describe_engine(game.engine_id)
 
+        windows_launch = (
+            {"windows_launch": {
+                "entry": inspection.entry,
+                "candidates": [asdict(candidate) for candidate in inspection.executables],
+            }}
+            if game.engine_id == WINDOWS_ENGINE_ID
+            else {}
+        )
         return {
             **asdict(game),
+            **windows_launch,
             **return_info,
             **summary(self.catalog.paths.session, game.project_id),
             "name": info.get("display_name") or game.name,

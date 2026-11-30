@@ -89,13 +89,18 @@ class SessionManager:
                 return {**record, "state": "failed", "reason": "previous_scope"}
             # A missing lease does not prove that an orphaned grandchild exited
             # after its supervisor was killed. Require recovery in this scope.
-            return {**record, "state": "recovering", "reason": "supervisor_lost"}
+            reason = (
+                "runtime_cleanup_failed"
+                if record.get("reason") == "runtime_cleanup_failed"
+                else "supervisor_lost"
+            )
+            return {**record, "state": "recovering", "reason": reason}
         return record
 
     @staticmethod
     def _check_recovery(current: dict):
         if current["state"] == "recovering":
-            if current.get("reason") == "supervisor_lost":
+            if current.get("reason") in ("supervisor_lost", "runtime_cleanup_failed"):
                 raise ValueError(
                     text("errors.thePreviousSessionSupervisorFailedRestartTheContainerWithout")
                 )
@@ -131,9 +136,11 @@ class SessionManager:
                 # Another API may have run and failed after status() released its
                 # probe lease. Recheck under the lease inherited by our supervisor.
                 self._check_recovery(self._unowned_status())
+                cleanup_commands = ()
                 if prepare is not None:
                     launch = prepare()
                     command, cwd, env = launch.command, launch.cwd, dict(launch.env)
+                    cleanup_commands = launch.cleanup_commands
                     env["VN_STREAM_CANVAS_STRATEGY"] = launch.display_policy
                     env["VN_STREAM_ACTION_STRATEGY"] = launch.action_policy
                     if launch.canvas:
@@ -160,6 +167,7 @@ class SessionManager:
                             "project_id": project_id,
                             "session_id": uuid4().hex,
                             "command": command,
+                            "cleanup_commands": cleanup_commands,
                             "cwd": str(cwd.resolve()),
                             "env": env,
                             "state": str(self.state),

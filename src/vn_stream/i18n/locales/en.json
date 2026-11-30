@@ -321,6 +321,7 @@
   "errors.apkResourcePathsDoNotMatchASupportedRapt": "APK resource paths do not match a supported RAPT layout",
   "errors.theRestoredApkPathContainsRelativeSegments": "The restored APK path contains relative segments",
   "errors.theRestoredApkPathEscapesItsDestination": "The restored APK path escapes its destination",
+  "errors.exactlyOneProjectRootIsRequired": "Exactly one game folder is required",
   "errors.exactlyOneRenPyProjectRootIsRequired": "Exactly one Ren'Py project root is required",
   "errors.theArchiveContainsDuplicatePaths": "The archive contains duplicate paths",
   "errors.theArchiveContainsTooManyFiles": "The archive contains too many files",
@@ -615,5 +616,13 @@
   "assets.warningSummary": "Asset notices ({count})",
   "projects.wrongDirectory": "The project is in the wrong category. Move it into {directory} and refresh.",
   "engine.onsNewScript": "ONScripter-NEW currently requires a validated UTF-8 text script. This entry or encoding is unsupported.",
-  "engine.onsNewFont": "ONScripter-NEW requires the project font fonts/default.ttf."
+  "engine.onsNewFont": "ONScripter-NEW requires the project font fonts/default.ttf.",
+  "engine.name.windows": "Windows",
+  "windows.entry": "Game executable",
+  "windows.entryOption": "{path} · {bits}-bit",
+  "windows.entryRequired": "Choose a game executable to start.",
+  "windows.entryInvalid": "The selected executable is unavailable. Choose a valid game executable.",
+  "windows.entryBusy": "Stop the game before changing its executable.",
+  "windows.entryWriteFailed": "Could not save the game executable.",
+  "library.newlyDiscovered": "New games found"
 }

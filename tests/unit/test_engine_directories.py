@@ -17,6 +17,7 @@ def test_adapters_declare_full_directory_names():
         "renpy": "renpy",
         "ons": "onscripter",
         "krkr": "kirikiri",
+        "windows": "windows",
     }
 
 

@@ -28,8 +28,15 @@ The launcher holds the catalog lock, checks maintenance, re-inspects the project
 | Ren'Py | [Launch](../src/vn_stream/engines/renpy/launch.py) | The engine hook reports its canvas and implements native actions. |
 | ONScripter | [Launch](../src/vn_stream/engines/ons/launch.py) | Uses inspected dimensions when available and observes the game window. |
 | Kirikiri | [Launch](../src/vn_stream/engines/krkr/launch.py) | Builds the selected host's command and observes the game window. |
+| Windows | [Adapter](../src/vn_stream/engines/windows.py) | Launches the confirmed game executable with Wine and observes its X11 window. |
 
 Selkies carries the media and desktop input. VN Stream's control channel handles session actions and ownership. Only a heartbeat from the current media connection and epoch renews the 60-second lease. [Window canvas](../src/vn_stream/streaming/window_canvas.py) · [Session presence](../src/vn_stream/sessions/presence.py)
+
+## Windows games
+
+Explicit Windows selection and discovery beneath `windows/` use the Windows adapter. For automatic archive import, native engine detection runs first. Windows detection reads PE headers from executables at the game root. The chosen entry is stored in the portable project manifest and checked again before launch.
+
+The container packages Wine 10 with both x86 loaders. It stores the prefix and isolated home under `/data/wine-prefixes/{project_id}/`. The session worker kills and waits for the corresponding wineserver before releasing the lease. If cleanup cannot be confirmed, restart the container to recover the session. A recognized game-local UIF pair can use a native winmm override. Game compatibility and any additional dependencies must be verified per title.
 
 ## Verify a build
 

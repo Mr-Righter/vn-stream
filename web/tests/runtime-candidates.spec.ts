@@ -144,3 +144,75 @@ for (const width of [320, 390, 1024]) {
     await expect(page.locator('.vn-engine-card')).not.toContainText('05ee14ef');
   });
 }
+
+test('Windows launch entry is saved before Play becomes available', async ({ page }) => {
+  const runtime = {
+    runtime_id: 'windows:wine:10',
+    display_name: 'Wine 10',
+    build_version: '10',
+    available: false,
+    reason: { code: 'windows.entryRequired', params: {} },
+  };
+  const project = renpyProjectFixture({
+    project_id: 'windows-game',
+    name: 'Windows sample',
+    engine_id: 'windows',
+    engine_display_name: 'Windows',
+    recommendation: { runtime_id: null, build_version: null, kind: 'unavailable' },
+    runtime_options: [runtime],
+  });
+  const candidates = [
+    { path: 'Game.exe', architecture: 'x86' },
+    { path: 'Setup.exe', architecture: 'x86_64' },
+  ];
+  await page.route('**/api/v2/projects', (route) =>
+    route.fulfill({ json: { data: [{ ...project, windows_launch: { entry: null, candidates } }] } }),
+  );
+  await page.route('**/api/v2/session', (route) =>
+    route.fulfill({ json: { data: { state: 'stopped' } } }),
+  );
+  await page.route('**/api/v2/projects/windows-game/launch-entry', (route) => {
+    expect(route.request().method()).toBe('PUT');
+    expect(route.request().postDataJSON()).toEqual({ entry: 'Game.exe' });
+    return route.fulfill({
+      json: {
+        data: {
+          ...project,
+          recommendation: { ...runtime, kind: 'profile' },
+          runtime_options: [{ ...runtime, available: true, reason: null }],
+          windows_launch: { entry: 'Game.exe', candidates },
+        },
+      },
+    });
+  });
+  await page.goto('/#projects/windows-game');
+  const selector = page.getByRole('combobox', { name: '启动程序' });
+  const play = page.getByRole('button', { name: '开始', exact: true });
+  await expect(play).toBeDisabled();
+  await selector.click();
+  await page.getByRole('option', { name: /Game\.exe.*32/ }).click();
+  await expect(play).toBeEnabled();
+});
+
+test('library refresh lists the games registered by that scan', async ({ page }) => {
+  const old = renpyProjectFixture({ project_id: 'old-project', name: 'Previously added' });
+  const fresh = renpyProjectFixture({
+    project_id: 'new-project',
+    name: 'New Windows story',
+    engine_id: 'windows',
+    engine_display_name: 'Windows',
+  });
+  await page.route('**/api/v2/projects', (route) => route.fulfill({ json: { data: [old] } }));
+  await page.route('**/api/v2/projects/refresh', (route) =>
+    route.fulfill({
+      headers: { 'X-Discovery-Added': '1' },
+      json: { data: [old, fresh], discovery: { added_project_ids: [fresh.project_id] } },
+    }),
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: '管理菜单' }).click();
+  await page.locator('#refresh').click();
+  const results = page.getByRole('alert').filter({ hasText: '本次发现的新游戏' });
+  await expect(results.getByRole('link', { name: fresh.name })).toBeVisible();
+  await expect(results.getByText(old.name)).toHaveCount(0);
+});

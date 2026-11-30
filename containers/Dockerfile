@@ -25,7 +25,7 @@ RUN python3 -m venv /build/venv && \
     /build/venv/bin/pip install --no-cache-dir -c requirements.lock build setuptools wheel && \
     /build/venv/bin/python -m build --wheel --no-isolation --outdir /wheels
 
-FROM ${RUNTIME_IMAGE}
+FROM ${RUNTIME_IMAGE} AS application-dependencies
 ENV TITLE="VN Stream" \
     START_DOCKER=false \
     HARDEN_DESKTOP=true \
@@ -43,6 +43,22 @@ COPY LICENSE /opt/vn-stream/licenses/VN-Stream.LICENSE
 # Keep service dependencies separate from Selkies and game SDK interpreters.
 RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends unrar=1:7.1.8-1 ffmpeg=7:7.1.5-0+deb13u1 libsdl2-mixer-2.0-0=2.8.1+dfsg-2 libsdl2-ttf-2.0-0=2.24.0+dfsg-2 libsdl2-image-2.0-0=2.8.8+dfsg-1+deb13u1 liblua5.3-0=5.3.6-2+b4 libluajit-5.1-2=2.1.0+openresty20250117-2 libgomp1=14.2.0-19 libc++1-19=1:19.1.7-3+b1 libc++abi1-19=1:19.1.7-3+b1 libunwind-19=1:19.1.7-3+b1 libsdl1.2debian=1.2.68-3 libsdl-ttf2.0-0=2.0.11-6+b2 libsdl-image1.2=1.2.12-14 libsdl-mixer1.2=1.2.12-19+b1 libsmpeg0t64=0.4.5+cvs20030824-9.1+b1 libsndio7.0=1.10.0-0.1 && \
     rm -rf /var/lib/apt/lists/*
+# Install both Windows architectures for a single WoW64 prefix. Keep the
+# i386 audio and Mesa drivers explicit, including software D3D rendering on headless hosts.
+ARG WINE_VERSION=10.0~repack-6
+RUN dpkg --add-architecture i386 && \
+    apt-get -o Acquire::Retries=3 update && \
+    apt-get -o Acquire::Retries=3 -o Dpkg::Options::=--force-unsafe-io install -y --no-install-recommends \
+      wine=${WINE_VERSION} wine32:i386=${WINE_VERSION} wine64=${WINE_VERSION} \
+      libpulse0:i386 libgl1-mesa-dri:amd64 libgl1-mesa-dri:i386 && \
+    test -x /usr/bin/wine && test -x /usr/bin/wineboot && test -x /usr/bin/wineserver && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM application-dependencies
+ENV VN_STREAM_BUNDLED_RUNTIMES=/opt/vn-stream/bundled-runtimes
+COPY --chmod=755 containers/wine/ /opt/vn-stream/bundled-runtimes/windows/wine-debian/
+COPY scripts/package-wine-runtime.py /tmp/package-wine-runtime.py
+RUN python3 /tmp/package-wine-runtime.py && rm /tmp/package-wine-runtime.py
 RUN python3 -m venv /opt/vn-stream/venv && \
     /opt/vn-stream/venv/bin/pip install --no-cache-dir -c requirements.lock fastapi uvicorn wsproto pyzipper py7zr rarfile pycryptodome pefile Pillow ecdsa
 COPY --from=python-package /wheels/ /tmp/vn-wheels/

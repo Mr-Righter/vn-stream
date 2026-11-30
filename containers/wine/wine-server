@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+: "${WINEPREFIX:?Set the project Wine prefix}"
+prefix_matches() {
+    [ ! -L "$WINEPREFIX" ] && [ -d "$WINEPREFIX" ] &&
+        [ "$(stat -c '%d:%i' -- "$WINEPREFIX")" = "$1" ]
+}
+if ! prefix_matches "$1"; then
+    echo "Wine prefix identity changed before cleanup" >&2
+    exit 1
+fi
+# Some Wine builds report no server as a nonzero kill status. Wait confirms cleanup.
+/usr/bin/wineserver -k || true
+/usr/bin/wineserver -w
+prefix_matches "$1"

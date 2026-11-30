@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 from uuid import uuid4
 
+from vn_stream.engines.windows import WINDOWS_ENGINE_ID
 from vn_stream.i18n import durable_messages, text
 from vn_stream.storage.workers import WorkerGroup
 
@@ -103,6 +104,7 @@ class Deletions:
                 id=uid,
                 project_id=project_id,
                 name=game.name,
+                engine_id=game.engine_id,
                 path=str(path),
                 quarantine=str(path.parent / (".delete-" + uid)),
                 identity=[stat.st_dev, stat.st_ino],
@@ -154,6 +156,10 @@ class Deletions:
                     r["phase"] = "cleaning"
                     self.save(r)
                     shutil.rmtree(quarantine)
+                if r.get("engine_id") == WINDOWS_ENGINE_ID:
+                    prefix = self.library.paths.wine_project(r["project_id"])
+                    if prefix.exists():
+                        shutil.rmtree(prefix)
                 with self.library.db.transaction() as db:
                     db.execute("DELETE FROM projects WHERE project_id=?", (r["project_id"],))
                 metadata = self.library.data / "cache/projects"

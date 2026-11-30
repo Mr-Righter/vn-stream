@@ -17,7 +17,7 @@
   <img src="web/public/branding/banner.png" alt="VN Stream banner" />
 </div>
 
-VN Stream is a self-hosted visual novel library for Ren'Py, ONScripter, and Kirikiri. After you import a game, VN Stream runs it on your host and streams its video and audio to your browser.
+VN Stream is a self-hosted visual novel library for Ren'Py, ONScripter, Kirikiri, and compatible Windows games. After you import a game, VN Stream runs it on your host and streams its video and audio to your browser.
 
 ![Eternum game details showing the recommended Ren'Py runtime and the Media and Saves tabs](docs/images/game-details.png)
 
@@ -30,6 +30,7 @@ VN Stream is a self-hosted visual novel library for Ren'Py, ONScripter, and Kiri
 | Ren'Py     | Official SDKs 7.5.3, 7.8.2, 8.0.3, 8.1.3, 8.2.3, 8.3.2, 8.3.7, 8.4.1, and 8.5.3. [Official releases](https://www.renpy.org/release_list.html)                                                                                           | Prefers the game's detected version, then the closest newer installed SDK in the same major version.                                                                                           |
 | ONScripter | [Yuri 0.7.7](https://github.com/YuriSizuku/OnscripterYuri), [Jh 0.7.3](https://github.com/chf2000/ONScripter-Jh), [zero 0.9.10-dev](https://github.com/zeromake/ONScripter-zero), and [NEW](https://github.com/timftw21/ONScripter-NEW) | Defaults to Yuri. zero is for GBK or Shift-JIS projects and requires AVX2. NEW requires a UTF-8 text entry point (`0.txt` or `00.txt`) and a game-provided `fonts/default.ttf`.                |
 | Kirikiri   | [krkr-rs](https://github.com/wqlouis/krkr-rs) and [KrKr2-Next](https://github.com/reAAAq/KrKr2-Next)                                                                                                                                    | Defaults to krkr-rs. Compatibility depends on the game's plugins and archive format. The bundled KrKr2-Next currently lacks support for projects that depend on `Motion.D3DAdaptor` or Live2D. |
+| Windows | [Debian Wine 10](https://packages.debian.org/source/trixie/wine) for x86 and x86-64 applications. | Select the game executable after adding the project. Compatibility varies by game. |
 
 ## Features
 
@@ -37,7 +38,7 @@ VN Stream is a self-hosted visual novel library for Ren'Py, ONScripter, and Kiri
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Save management and editing | Import, download, back up, and restore saves. Supports local signing, editing simple variables, and migrating saves between projects.                                                                                                  | Ren'Py                                                              |
 | Media library               | Browse, preview, and download supported images, audio, and video.                                                                                                                                                                      | Ren'Py, ONScripter, Kirikiri                                        |
-| Game uploads                | Upload the **complete root folder of a single game**, such as a Ren'Py project containing `game/`. Supported archives include `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz`, `.tar.bz2`, and `.tar.xz`. Compatible APKs are also supported. | Ren'Py, ONScripter, Kirikiri (APK imports are available for Ren'Py) |
+| Game uploads                | Upload the **complete root folder of a single game**, such as a Ren'Py project containing `game/`. Supported archives include `.zip`, `.7z`, `.rar`, `.tar`, `.tar.gz`, `.tar.bz2`, and `.tar.xz`. Compatible APKs are also supported. | Ren'Py, ONScripter, Kirikiri, Windows (APK imports are available for Ren'Py) |
 
 ## Quick start
 
@@ -98,7 +99,7 @@ volumes:
 docker compose up -d
 ```
 
-On the Docker host, open <http://localhost:8443/library/> and sign in. Use **Import** to add games. You can also put extracted projects under `renpy/`, `onscripter/`, or `kirikiri/` in `games/`, then refresh the library.
+On the Docker host, open <http://localhost:8443/library/> and sign in. Use **Import** to add games. You can also put extracted projects under `renpy/`, `onscripter/`, `kirikiri/`, or `windows/` in `games/`, then refresh the library.
 
 > [!NOTE]
 > **Full-screen play on iOS**
@@ -106,6 +107,12 @@ On the Docker host, open <http://localhost:8443/library/> and sign in. Use **Imp
 > 1. Open the game library's HTTPS address in Safari on your iPhone or iPad.
 > 2. Tap **Share** → **Add to Home Screen**. If you see **Open as Web App**, turn it on, then tap **Add**. [Apple guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27)
 > 3. Open **VN Stream** from your Home Screen and start a game. The web app hides Safari's address bar and toolbar.
+
+### Windows games
+
+Upload the complete game folder or an archive, or copy the extracted game into `games/windows/` and choose **Refresh library**. Keep the game's `.exe` at the root of that game folder. Open its details and choose the game executable. Game progress is saved by the game itself. Back up both the games mount and the data volume to preserve files and Wine prefixes.
+
+Windows executables and game-supplied DLLs run with the same service permissions as other games. Import software from sources you trust.
 
 ## Running games and tuning streams
 

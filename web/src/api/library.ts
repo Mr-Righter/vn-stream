@@ -1,11 +1,26 @@
 import { requestData, requestResource } from './client.js';
-import type { StartRequest, Stream } from './generated/types.gen.js';
+import type { StartRequest, Stream, WindowsLaunchEntryRequest } from './generated/types.gen.js';
 import type { Session } from './player.js';
 import type { Engine, Project, ProjectDeletion } from './types.js';
 
 export const listProjects = () => requestData<Project[]>('projects');
-export const refreshProjects = () =>
-  requestResource<Project[]>('projects/refresh', { method: 'POST' });
+export async function refreshProjects() {
+  const { data, headers, envelope } = await requestResource<Project[]>('projects/refresh', {
+    method: 'POST',
+  });
+  const discovery = envelope.discovery as { added_project_ids?: unknown } | undefined;
+  const added = discovery?.added_project_ids;
+  const addedIds = Array.isArray(added) ? added.filter((id): id is string => typeof id === 'string') : [];
+  return { data, headers, addedIds };
+}
+export const updateLaunchEntry = (projectId: string, entry: string) => {
+  const body: WindowsLaunchEntryRequest = { entry };
+  return requestData<Project>(`projects/${encodeURIComponent(projectId)}/launch-entry`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+};
 export const listEngines = () => requestData<Engine[]>('engines');
 export const startProject = (projectId: string, runtimeId: string | null) => {
   const body: StartRequest = { runtime_id: runtimeId };

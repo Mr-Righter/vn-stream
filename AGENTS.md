@@ -1,6 +1,6 @@
 # Working on VN Stream
 
-VN Stream manages a visual novel library and one active game session. The server runs the game with Ren'Py, ONScripter or Kirikiri, and Selkies streams video and audio to the browser and carries input back to the game.
+VN Stream manages a visual novel library and one active game session. The server runs the game with Ren'Py, ONScripter, Kirikiri or Wine, and Selkies streams video and audio to the browser and carries input back to the game.
 
 ## Where to start
 
@@ -23,7 +23,7 @@ For a new session, Play sends `POST /api/v2/projects/{project_id}/start`. `GameL
 | Symptom | First check |
 | --- | --- |
 | Game exits after launch | Read the latest output in `<project>/.vn-stream-session.log`. Compare it with `data.reason` and `data.exit_code` from `GET /api/v2/session` before starting another game. [Session worker](src/vn_stream/sessions/worker.py) |
-| Process is running, browser is black | Check `data.readiness` and `data.display.diagnostic` in the session response. Trace the [Ren'Py canvas report](src/vn_stream/streaming/native_canvas.py) or the [ONScripter/Kirikiri window probe](src/vn_stream/streaming/window_canvas.py), then the [Selkies display resize](src/vn_stream/streaming/selkies_display.py). |
+| Process is running, browser is black | Check `data.readiness` and `data.display.diagnostic` in the session response. Trace the [Ren'Py canvas report](src/vn_stream/streaming/native_canvas.py) or the [ONScripter/Kirikiri/Wine window probe](src/vn_stream/streaming/window_canvas.py), then the [Selkies display resize](src/vn_stream/streaming/selkies_display.py). |
 | Game responds to input, toolbar actions are missing or disabled | Inspect status messages on `/api/v2/session/control`. Compare `supported`, `available` and controller ownership with the browser state. [Control WebSocket](src/vn_stream/api/routes/player.py) · [Player controller](web/src/features/player/player-controller.ts) |
 
 ## Focused checks

@@ -7,11 +7,12 @@ from vn_stream.engines.contracts import Capabilities, EngineAdapter, Inspection,
 from vn_stream.engines.krkr.adapter import KrkrAdapter
 from vn_stream.engines.ons.adapter import OnsAdapter
 from vn_stream.engines.renpy.adapter import RenPyAdapter
+from vn_stream.engines.windows import WindowsAdapter
 from vn_stream.i18n import descriptor, text
 from vn_stream.runtimes.catalog import verify_resources
 
 ADAPTERS: dict[str, EngineAdapter] = {
-    a.engine_id: a for a in (RenPyAdapter(), OnsAdapter(), KrkrAdapter())
+    a.engine_id: a for a in (RenPyAdapter(), OnsAdapter(), KrkrAdapter(), WindowsAdapter())
 }
 _DEFAULT_CAPABILITIES: Capabilities = {
     "assets": False,
@@ -46,26 +47,39 @@ def describe_engines():
     return [describe_engine(engine_id) for engine_id in ADAPTERS]
 
 
-def _inspect_project(project: Path, *, engine_id: str | None = None) -> Inspection:
+def _inspect_project(project: Path, *, engine_id: str | None, include_fallback: bool) -> Inspection:
     if any(p.is_symlink() for p in (project, *project.parents)) or not project.is_dir():
         return Inspection(None, "unknown")
-    matches = [
-        found for adapter in ADAPTERS.values() if (found := adapter.inspect_project(project))
-    ]
     if engine_id:
-        return next((r for r in matches if r.engine_id == engine_id), Inspection(None, "unknown"))
+        adapter = ADAPTERS.get(engine_id)
+        found = adapter.inspect_project(project) if adapter else None
+        return found or Inspection(None, "unknown")
+    matches = [
+        found
+        for adapter in ADAPTERS.values()
+        if not getattr(adapter, "fallback_detection", False)
+        and (found := adapter.inspect_project(project))
+    ]
     if len(matches) > 1:
         return Inspection(
             None,
             "conflict",
             evidence=tuple(r.engine_id for r in matches if r.engine_id is not None),
         )
-    return matches[0] if matches else Inspection(None, "unknown")
+    if matches:
+        return matches[0]
+    if include_fallback:
+        for adapter in ADAPTERS.values():
+            if getattr(adapter, "fallback_detection", False) and (found := adapter.inspect_project(project)):
+                return found
+    return Inspection(None, "unknown")
 
 
-def inspect_project(project: Path, *, engine_id: str | None = None) -> Inspection:
+def inspect_project(
+    project: Path, *, engine_id: str | None = None, include_fallback: bool = True
+) -> Inspection:
     try:
-        return _inspect_project(project, engine_id=engine_id)
+        return _inspect_project(project, engine_id=engine_id, include_fallback=include_fallback)
     except (OSError, ValueError, UnicodeError):
         return Inspection(
             engine_id,
@@ -143,7 +157,12 @@ def project_runtimes(project: Path, inspection: Inspection, installed: list[dict
 
 
 def prepare_launch(
-    project: Path, inspection: Inspection, runtime: dict, *, allow_experimental: bool = False
+    project: Path,
+    inspection: Inspection,
+    runtime: dict,
+    *,
+    allow_experimental: bool = False,
+    prefix: Path | None = None,
 ) -> LaunchPlan:
     if allow_experimental:
         inspection = _manual_inspection(inspection)
@@ -152,4 +171,7 @@ def prepare_launch(
     ):
         raise ValueError(error)
     assert inspection.engine_id is not None
-    return ADAPTERS[inspection.engine_id].prepare_launch(project, inspection, runtime)
+    adapter = ADAPTERS[inspection.engine_id]
+    if isinstance(adapter, WindowsAdapter):
+        return adapter.prepare_launch(project, inspection, runtime, prefix=prefix)
+    return adapter.prepare_launch(project, inspection, runtime)

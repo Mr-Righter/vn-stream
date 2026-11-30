@@ -5,13 +5,14 @@ import errno
 import json
 import os
 import shutil
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
 from vn_stream.engines.directories import directories
 from vn_stream.engines.registry import ADAPTERS, inspect_project
+from vn_stream.engines.windows import WINDOWS_ENGINE_ID, valid_entry_name
 from vn_stream.i18n import text
 from vn_stream.imports.archive import (
     Limits,
@@ -20,6 +21,7 @@ from vn_stream.projects.maintenance import ProjectMaintenance
 from vn_stream.projects.manifest import read_manifest
 from vn_stream.projects.models import Project
 from vn_stream.storage.database import Database
+from vn_stream.storage.files import atomic_json
 from vn_stream.storage.paths import DataPaths
 
 
@@ -98,6 +100,30 @@ class ProjectCatalog:
             raise KeyError(project_id)
         return Project(*row)
 
+    def inspect_game(self, game: Project):
+        project = Path(game.path)
+        inspection = inspect_project(project, engine_id=game.engine_id)
+        if game.engine_id != WINDOWS_ENGINE_ID:
+            return inspection
+        try:
+            value = read_manifest(project, game.project_id).get("launch_entry")
+            entry = value if valid_entry_name(value) else None
+        except (OSError, ValueError):
+            entry = None
+        return replace(inspection, entry=entry)
+
+    def select_launch_entry(self, game: Project, entry: str):
+        if game.engine_id != WINDOWS_ENGINE_ID:
+            raise ValueError(text("engine.unsupported"))
+        project = Path(game.path)
+        inspection = self.inspect_game(game)
+        if not any(item.path == entry for item in inspection.executables):
+            raise ValueError(text("windows.entryInvalid"))
+        content = read_manifest(project, game.project_id)
+        if content.get("launch_entry") != entry:
+            content["launch_entry"] = entry
+            atomic_json(project / ".vn-stream/project.json", content)
+
     def record(self, game: Project) -> Project:
         with self.lock:
             self.maintenance.check(game.project_id)
@@ -128,7 +154,9 @@ class ProjectCatalog:
             except (OSError, ValueError, KeyError, TypeError):
                 pass
         inspection = inspect_project(project, engine_id=engine_id)
-        if inspection.engine_id is None:
+        if inspection.engine_id is None or (
+            inspection.engine_id == WINDOWS_ENGINE_ID and not inspection.executables
+        ):
             raise ValueError(text("engine.unrecognized"))
         if any(p.is_symlink() for p in project.rglob("*")):
             raise ValueError(text("errors.theProjectContainsLinksPrepareACompleteFolderWithout"))

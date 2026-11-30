@@ -1,24 +1,42 @@
 import { Alert, Card, Descriptions, Select } from 'antd';
 import type { Project } from '../../api/types.js';
 import { bytes, date } from '../../ui/format.js';
-import { t } from '../../ui/preferences-store.js';
+import { messageOf, t, type MessageInput } from '../../ui/preferences-store.js';
+import { useState } from 'react';
 
 export function ProjectOverview({
   game,
   runtimeChoice,
   chooseRuntime,
+  entryDisabled,
+  savingEntry,
+  setLaunchEntry,
 }: {
   game: Project;
   runtimeChoice: string;
   chooseRuntime: (value: string) => void;
+  entryDisabled: boolean;
+  savingEntry: boolean;
+  setLaunchEntry: (entry: string) => Promise<void>;
 }) {
+  const [entryError, setEntryError] = useState<MessageInput | null>(null);
+  const windows = game.windows_launch;
+  const entryValid = windows?.candidates.some((candidate) => candidate.path === windows.entry);
+  async function chooseEntry(entry: string) {
+    setEntryError(null);
+    try {
+      await setLaunchEntry(entry);
+    } catch (error) {
+      setEntryError(messageOf(error, 'windows.entryWriteFailed'));
+    }
+  }
   const usesOriginalVersion = game.capabilities.uses_original_engine_version;
   const runtimeLabel = t(usesOriginalVersion ? 'ui.engineVersion' : 'engine.runtime');
   const recommendation = game.recommendation;
   const recommendedName = usesOriginalVersion
     ? recommendation.build_version
     : (recommendation.display_name ?? recommendation.build_version);
-  const unavailable = game.runtime_options.flatMap((option) =>
+  const unavailable = (windows && !entryValid ? [] : game.runtime_options).flatMap((option) =>
     !option.available && option.reason
       ? [
           <Alert
@@ -49,6 +67,35 @@ export function ProjectOverview({
           className="vn-engine-card"
           classNames={{ body: 'vn-runtime-controls' }}
         >
+          {windows && (
+            <div className="vn-runtime-reasons">
+              <label htmlFor="windows-entry">{t('windows.entry')}</label>
+              <Select
+                id="windows-entry"
+                aria-label={t('windows.entry')}
+                classNames={{ content: 'vn-select-value' }}
+                style={{ width: '100%' }}
+                placeholder={t('windows.entryRequired')}
+                value={entryValid ? windows.entry : undefined}
+                disabled={entryDisabled || savingEntry || !windows.candidates.length}
+                loading={savingEntry}
+                virtual={false}
+                onChange={(entry: string) => void chooseEntry(entry)}
+                options={windows.candidates.map(({ path, architecture }) => ({
+                  value: path,
+                  label: t('windows.entryOption', { path, bits: architecture === 'x86' ? 32 : 64 }),
+                }))}
+              />
+              {entryError && <Alert title={t(entryError)} type="error" showIcon />}
+              {!entryValid && (
+                <Alert
+                  title={t(windows.entry ? 'windows.entryInvalid' : 'windows.entryRequired')}
+                  type="info"
+                  showIcon
+                />
+              )}
+            </div>
+          )}
           <Select
             classNames={{ content: 'vn-select-value' }}
             id="runtime-version"
@@ -110,10 +157,10 @@ export function ProjectOverview({
         game.recognition?.warnings.map((warning) => (
           <Alert key={warning} title={t(`engine.warning.${warning}`)} type="warning" showIcon />
         ))}
-      {!usesOriginalVersion && !recommendation.runtime_id && !runtimeChoice && (
+      {!usesOriginalVersion && (!windows || entryValid) && !recommendation.runtime_id && !runtimeChoice && (
         <Alert title={t('engine.runtimeUnavailable')} type="warning" showIcon />
       )}
-      {!game.available && (
+      {!game.available && (!windows || entryValid) && (
         <Alert title={t('ui.gameFolderUnavailableCheckTheNasMount')} type="warning" showIcon />
       )}
     </div>

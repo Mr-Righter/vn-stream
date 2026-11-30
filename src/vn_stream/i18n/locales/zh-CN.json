@@ -321,6 +321,7 @@
   "errors.apkResourcePathsDoNotMatchASupportedRapt": "APK 资源路径不符合已识别的 RAPT 布局",
   "errors.theRestoredApkPathContainsRelativeSegments": "APK 还原路径包含相对目录段",
   "errors.theRestoredApkPathEscapesItsDestination": "APK 还原路径越界",
+  "errors.exactlyOneProjectRootIsRequired": "需要且只能包含一个游戏根目录",
   "errors.exactlyOneRenPyProjectRootIsRequired": "需要且只能包含一个 Ren'Py 项目根目录",
   "errors.theArchiveContainsDuplicatePaths": "归档包含重复路径",
   "errors.theArchiveContainsTooManyFiles": "归档文件数量超出限制",
@@ -615,5 +616,13 @@
   "assets.warningSummary": "素材提示（{count}）",
   "projects.wrongDirectory": "游戏目录分类不符，请移至 {directory} 目录后刷新。",
   "engine.onsNewScript": "ONScripter-NEW 目前仅支持已验证的 UTF-8 文本脚本，不能运行此项目的入口或编码。",
-  "engine.onsNewFont": "ONScripter-NEW 需要项目提供 fonts/default.ttf 字体。"
+  "engine.onsNewFont": "ONScripter-NEW 需要项目提供 fonts/default.ttf 字体。",
+  "engine.name.windows": "Windows",
+  "windows.entry": "启动程序",
+  "windows.entryOption": "{path} · {bits} 位",
+  "windows.entryRequired": "请选择游戏启动程序。",
+  "windows.entryInvalid": "已选启动程序不可用，请选择有效的游戏启动程序。",
+  "windows.entryBusy": "请先停止游戏，再更改启动程序。",
+  "windows.entryWriteFailed": "无法保存游戏启动程序。",
+  "library.newlyDiscovered": "本次发现的新游戏"
 }

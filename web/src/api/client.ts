@@ -44,7 +44,7 @@ export async function readResource<T>(response: Response) {
   if (!object(payload) || !Object.hasOwn(payload, 'data')) throw new AppError('common.requestFailed');
   const pagination = page(payload.pagination);
   if ('pagination' in payload && !pagination) throw new AppError('common.requestFailed');
-  return { data: payload.data as T, pagination, headers: response.headers };
+  return { data: payload.data as T, pagination, headers: response.headers, envelope: payload };
 }
 
 export async function requestResource<T>(path: string, init?: RequestInit) {

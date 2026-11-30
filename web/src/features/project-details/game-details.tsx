@@ -1,6 +1,6 @@
 import { Alert, Button, Space, Tag, Typography } from 'antd';
 import { Archive, Images, Info, Play, Square, Trash2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Session } from '../../api/player.js';
 import type { Project } from '../../api/types.js';
 import type { ContentRoute } from '../../app/content-route.js';
@@ -13,6 +13,7 @@ import { ProjectOverview } from './project-overview.js';
 type DetailsActions = {
   changeTab: (tab: string) => void;
   chooseRuntime: (value: string) => void;
+  setLaunchEntry: (entry: string) => Promise<void>;
   play: () => void;
   remove: () => void;
   stop: () => void;
@@ -37,6 +38,7 @@ export function GameDetails({
   actions: DetailsActions;
   children: ReactNode;
 }) {
+  const [savingEntry, setSavingEntry] = useState(false);
   const sameRunning = session.state === 'running' && session.project_id === game.project_id;
   const runtimeId = runtimeChoice || game.recommendation.runtime_id;
   const runtimeAvailable = game.runtime_options.some(
@@ -44,6 +46,7 @@ export function GameDetails({
   );
   const startDisabled =
     !!starting ||
+    savingEntry ||
     session.state === 'loading' ||
     session.state === 'recovering' ||
     !!game.deletion ||
@@ -101,6 +104,16 @@ export function GameDetails({
           game={game}
           runtimeChoice={runtimeChoice}
           chooseRuntime={actions.chooseRuntime}
+          entryDisabled={!!starting || sameRunning || session.state === 'recovering' || !!game.deletion}
+          savingEntry={savingEntry}
+          setLaunchEntry={async (entry) => {
+            setSavingEntry(true);
+            try {
+              await actions.setLaunchEntry(entry);
+            } finally {
+              setSavingEntry(false);
+            }
+          }}
         />
         <Button
           danger
