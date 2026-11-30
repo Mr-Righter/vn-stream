@@ -1,6 +1,7 @@
 services:
   vn-stream:
-    image: ghcr.io/mr-righter/vn-stream:v1.0.0
+    image: ghcr.io/mr-righter/vn-stream:latest
+    pull_policy: always
     platform: linux/amd64
     restart: unless-stopped
     shm_size: 1gb

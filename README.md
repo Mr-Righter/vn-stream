@@ -3,7 +3,7 @@
   <p>Stream visual novels in your browser, wherever you are</p>
   <p><a href="README.md">English</a> · <a href="README_ZH.md">简体中文</a></p>
   <p>
-    <a href="https://github.com/Mr-Righter/vn-stream/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-blue?style=flat" alt="Release v1.0.0" /></a>
+    <a href="https://github.com/Mr-Righter/vn-stream/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=flat" alt="Release v1.1.0" /></a>
     <a href="https://github.com/Mr-Righter/vn-stream/pkgs/container/vn-stream"><img src="https://img.shields.io/badge/GHCR-vn--stream-181717?style=flat&amp;logo=github" alt="GHCR" /></a>
     <a href="#quick-start"><img src="https://img.shields.io/badge/Linux-x86--64-555?style=flat&amp;logo=linux&amp;logoColor=white" alt="Linux x86-64" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat" alt="MIT" /></a>
@@ -68,7 +68,8 @@ Set `PASSWORD` before starting. You can also change `CUSTOM_USER`, the host port
 ```yaml
 services:
   vn-stream:
-    image: ghcr.io/mr-righter/vn-stream:v1.0.0
+    image: ghcr.io/mr-righter/vn-stream:latest
+    pull_policy: always
     platform: linux/amd64
     restart: unless-stopped
     shm_size: 1gb
@@ -99,7 +100,11 @@ volumes:
 docker compose up -d
 ```
 
+Run the same command from this directory to update. Compose checks GHCR for `latest` each time and recreates the container if the image has changed.
+
 On the Docker host, open <http://localhost:8443/library/> and sign in. Use **Import** to add games. You can also put extracted projects under `renpy/`, `onscripter/`, `kirikiri/`, or `windows/` in `games/`, then refresh the library.
+
+For Windows games, keep the game's `.exe` at the root of its folder. After import, choose the **Game executable** on the game's details page.
 
 > [!NOTE]
 > **Full-screen play on iOS**
@@ -107,14 +112,6 @@ On the Docker host, open <http://localhost:8443/library/> and sign in. Use **Imp
 > 1. Open the game library's HTTPS address in Safari on your iPhone or iPad.
 > 2. Tap **Share** → **Add to Home Screen**. If you see **Open as Web App**, turn it on, then tap **Add**. [Apple guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27)
 > 3. Open **VN Stream** from your Home Screen and start a game. The web app hides Safari's address bar and toolbar.
-
-### Windows games
-
-Upload the complete game folder or an archive, or copy the extracted game into `games/windows/` and choose **Refresh library**. Keep the game's `.exe` at the root of that game folder. Open its details and choose the game executable. Game progress is saved by the game itself. Back up both the games mount and the data volume to preserve files and Wine prefixes.
-
-Use an image that includes Wine. The first launch creates a per-game prefix and can take longer than later launches.
-
-Windows executables and game-supplied DLLs run with the same service permissions as other games. Import software from sources you trust.
 
 ## Running games and tuning streams
 

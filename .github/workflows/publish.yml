@@ -60,10 +60,12 @@ jobs:
               assert f"curl.exe -fL -o compose.yaml {compose_url}\n" in readme, filename
               assert f"\n```yaml\n{compose_yaml}\n```\n" in readme, filename
 
-          images = subprocess.check_output(
-              ["docker", "compose", "-f", compose_file, "config", "--images"], text=True
-          ).splitlines()
-          assert images == [f"{image}:{tag}"], compose_file
+          compose = json.loads(subprocess.check_output(
+              ["docker", "compose", "-f", compose_file, "config", "--format", "json"], text=True
+          ))
+          service = compose["services"]["vn-stream"]
+          assert service["image"] == f"{image}:latest", compose_file
+          assert service["pull_policy"] == "always", compose_file
           PY
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
       - name: Check source and API contract

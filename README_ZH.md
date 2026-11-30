@@ -3,7 +3,7 @@
   <p>在浏览器中随时随地串流游玩视觉小说</p>
   <p><a href="README.md">English</a> · <a href="README_ZH.md">简体中文</a></p>
   <p>
-    <a href="https://github.com/Mr-Righter/vn-stream/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-blue?style=flat" alt="Release v1.0.0" /></a>
+    <a href="https://github.com/Mr-Righter/vn-stream/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/Release-v1.1.0-blue?style=flat" alt="Release v1.1.0" /></a>
     <a href="https://github.com/Mr-Righter/vn-stream/pkgs/container/vn-stream"><img src="https://img.shields.io/badge/GHCR-vn--stream-181717?style=flat&amp;logo=github" alt="GHCR" /></a>
     <a href="#快速开始"><img src="https://img.shields.io/badge/Linux-x86--64-555?style=flat&amp;logo=linux&amp;logoColor=white" alt="Linux x86-64" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat" alt="MIT" /></a>
@@ -68,7 +68,8 @@ curl.exe -fL -o compose.yaml https://raw.githubusercontent.com/Mr-Righter/vn-str
 ```yaml
 services:
   vn-stream:
-    image: ghcr.io/mr-righter/vn-stream:v1.0.0
+    image: ghcr.io/mr-righter/vn-stream:latest
+    pull_policy: always
     platform: linux/amd64
     restart: unless-stopped
     shm_size: 1gb
@@ -99,7 +100,11 @@ volumes:
 docker compose up -d
 ```
 
+以后更新时，在同一目录再次运行此命令。Compose 每次都会检查 GHCR 上的 `latest`，镜像有变化时会重建容器。
+
 在运行 Docker 的设备上打开 <http://localhost:8443/library/> 并登录。通过**导入**添加游戏，也可将解压后的游戏按引擎放到 `games/` 下的 `renpy/`、`onscripter/`、`kirikiri/` 或 `windows/` 后刷新游戏库。
+
+Windows 游戏的 `.exe` 应位于该游戏文件夹的根目录。入库后在详情页选择「启动程序」。
 
 > [!NOTE]
 > **在 iOS 上全屏游玩**
@@ -107,14 +112,6 @@ docker compose up -d
 > 1. 在 iPhone 或 iPad 上用 Safari 打开设备可访问的 HTTPS 游戏库地址。
 > 2. 轻点「共享」→「添加到主屏幕」。若看到「作为网页 App 打开」，将其开启，再轻点「添加」。[Apple 操作指南](https://support.apple.com/zh-cn/guide/iphone/iphea86e5236/27/ios/27)
 > 3. 从主屏幕打开 **VN Stream** 图标并进入游戏。网页 App 会隐藏 Safari 的地址栏和工具栏。
-
-### Windows 游戏
-
-可以上传完整游戏文件夹或压缩包，也可以把解压后的游戏放入 `games/windows/` 后点「刷新游戏库」。游戏的 `.exe` 应位于该游戏文件夹的根目录。入库后在详情页选择「启动程序」。存档和读档在游戏里操作，同时备份游戏目录和服务数据卷可保留游戏文件和 Wine prefix。
-
-使用包含 Wine 的镜像。第一次启动会为游戏创建 prefix，所需时间通常比后续启动长。
-
-Windows 程序和游戏自带的 DLL 使用现有游戏进程的权限运行。请导入来源可信的游戏。
 
 ## 游戏运行与串流调优
 
