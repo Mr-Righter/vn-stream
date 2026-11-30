@@ -112,6 +112,8 @@ On the Docker host, open <http://localhost:8443/library/> and sign in. Use **Imp
 
 Upload the complete game folder or an archive, or copy the extracted game into `games/windows/` and choose **Refresh library**. Keep the game's `.exe` at the root of that game folder. Open its details and choose the game executable. Game progress is saved by the game itself. Back up both the games mount and the data volume to preserve files and Wine prefixes.
 
+Use an image that includes Wine. The first launch creates a per-game prefix and can take longer than later launches.
+
 Windows executables and game-supplied DLLs run with the same service permissions as other games. Import software from sources you trust.
 
 ## Running games and tuning streams

@@ -150,18 +150,35 @@ class WindowsAdapter:
         wine_prefix.mkdir(mode=0o700, exist_ok=True)
         identity = wine_prefix.stat()
         executable, env = native_environment(project, runtime, home=home)
+        uif = _uif_override(project, entry.architecture)
         env.update(
             WINEPREFIX=str(wine_prefix),
             WINEARCH="win64",
             LANG="ja_JP.UTF-8",
             LC_ALL="ja_JP.UTF-8",
-            WINEDLLOVERRIDES="winmm=n,b" if _uif_override(project, entry.architecture) else "",
+            WINEDLLOVERRIDES="winmm=n,b" if uif else "",
+            # Selkies injects a 64-bit webcam shim, which a 32-bit Wine process cannot load.
+            LD_PRELOAD="",
         )
+        command = [str(executable), str(safe(project, entry.path))]
+        canvas = None
+        if (
+            uif
+            and entry.architecture == "x86"
+            and safe(project, "yscfg.dat").is_file()
+            and safe(project, "pac").is_dir()
+            and safe(project, "ysbin").is_dir()
+        ):
+            # Host fullscreen swaps can be black on Xvfb for legacy YU-RIS games.
+            # Wine owns the virtual desktop and exposes it as a normal X11 window.
+            canvas = (800, 600)
+            command = [str(executable), "explorer", "/desktop=VNStream,800x600", f"./{entry.path}"]
         server = str(safe(Path(runtime["path"]), "wine-server"))
         return LaunchPlan(
-            [str(executable), str(safe(project, entry.path))],
+            command,
             env,
             project,
             WINDOWS_ENGINE_ID,
+            canvas=canvas,
             cleanup_commands=((server, f"{identity.st_dev}:{identity.st_ino}"),),
         )

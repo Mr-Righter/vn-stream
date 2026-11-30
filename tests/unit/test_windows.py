@@ -202,3 +202,29 @@ def test_windows_scanner_does_not_register_unreadable_empty_directory(library):
         assert api_data(client.post("/api/v2/projects/refresh")) == []
     finally:
         project.chmod(0o755)
+
+
+def test_yuris_uif_game_uses_a_wine_desktop_for_fullscreen_rendering(tmp_path):
+    from dataclasses import replace
+
+    from vn_stream.engines.windows import WindowsAdapter
+
+    project = tmp_path / "game"
+    project.mkdir()
+    pe(project / "Game.exe")
+    pe(project / "winmm.dll", dll=True)
+    with (project / "winmm.dll").open("ab") as dll:
+        dll.write(b"UniversalInjector")
+    (project / "uif_config.json").write_text('{"injector": {"enable": true}}')
+    (project / "yscfg.dat").touch()
+    (project / "pac").mkdir()
+    (project / "ysbin").mkdir()
+    inspection = replace(inspect_project(project, engine_id="windows"), entry="Game.exe")
+    runtime = {"path": str(tmp_path), "executable": "wine-run", "engine_id": "windows"}
+    plan = WindowsAdapter.prepare_launch(project, inspection, runtime, prefix=tmp_path / "state")
+    assert plan.command[1:] == [
+        "explorer", "/desktop=VNStream,800x600", "./Game.exe"
+    ]
+    assert plan.canvas == (800, 600)
+    assert plan.env["WINEDLLOVERRIDES"] == "winmm=n,b"
+    assert plan.env["LD_PRELOAD"] == ""

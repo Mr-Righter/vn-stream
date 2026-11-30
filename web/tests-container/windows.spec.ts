@@ -29,6 +29,7 @@ for (const bits of [32, 64]) {
     context,
     request,
   }) => {
+    test.setTimeout(160000);
     test.skip(!windowsRoot || !fixtureRoot, 'Set the Windows fixture and mounted game directories');
     const name = `Wine-${bits}-${randomUUID().slice(0, 8)}`;
     const root = resolve(windowsRoot!, name);
@@ -78,7 +79,7 @@ for (const bits of [32, 64]) {
     }
     try {
       const session = await start();
-      await expect.poll(() => frameColor(page), { timeout: 20000 }).toBe('red');
+      await expect.poll(() => frameColor(page), { timeout: 90000 }).toBe('red');
       const box = (await page.locator('#videoStream').boundingBox())!;
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await expect.poll(() => frameColor(page)).toBe('green');
@@ -101,8 +102,9 @@ for (const bits of [32, 64]) {
       const { data: resumed } = await (await request.get('/api/v2/session')).json();
       expect(resumed.session_id).toBe(session.session_id);
       await stop();
+      await expect(page).toHaveURL(/\/library\//);
       expect((await start()).session_id).not.toBe(session.session_id);
-      await expect.poll(() => frameColor(page), { timeout: 20000 }).toBe('blue');
+      await expect.poll(() => frameColor(page), { timeout: 30000 }).toBe('blue');
     } finally {
       await stop();
     }
