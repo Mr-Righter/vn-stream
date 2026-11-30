@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, Protocol, TypedDict, runtime_checkable
 
 EngineId = str
-SaveKind = Literal["slot", "quick", "continue", "system"]
+SaveKind = Literal["slot", "auto", "quick", "continue", "system"]
 
 
 class Capabilities(TypedDict):

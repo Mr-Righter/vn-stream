@@ -11,6 +11,7 @@ from pathlib import Path
 
 from vn_stream.engines.contracts import SaveEntry, SaveUploadProvider
 from vn_stream.engines.registry import save_provider
+from vn_stream.engines.windows import WINDOWS_ENGINE_ID
 from vn_stream.i18n import text
 from vn_stream.imports.directory_uploads import SAVE_UPLOAD_MAX_BYTES, DirectoryUploads
 from vn_stream.projects.locations import project, require_capability
@@ -23,6 +24,7 @@ from vn_stream.saves.file_formats import (
 )
 from vn_stream.saves.operations import NATIVE_SAVE_OPERATION
 from vn_stream.saves.scoped_files import casefold_path, snapshot
+from vn_stream.saves.windows_import_history import imported_windows_files
 from vn_stream.saves.windows_paths import user_profile
 from vn_stream.storage.files import open_directory
 
@@ -65,6 +67,18 @@ def _entry_row(project_id, entry: SaveEntry, directory):
         "modified_at": datetime.fromtimestamp(source.st_mtime, tz=UTC),
         "size_bytes": source.st_size,
         "has_thumbnail": entry.thumbnail is not None,
+    }
+
+
+def _imported_row(project_id, item):
+    path = item.relative.as_posix()
+    return {
+        "id": _digest(project_id, item.scope, path).hexdigest()[:32],
+        "name": item.relative.name,
+        "path": path,
+        "scope": item.scope,
+        "modified_at": datetime.fromtimestamp(item.info.st_mtime, tz=UTC),
+        "size_bytes": item.info.st_size,
     }
 
 
@@ -151,8 +165,11 @@ class SaveFiles:
         provider = save_provider(game.engine_id)
         if provider is None or (manage and not isinstance(provider, SaveUploadProvider)):
             raise ValueError(text("engine.unsupported"))
-        profile = user_profile(self.library, project_id) if game.engine_id == "windows" else None
-        return provider, provider.locations(root, self.library.inspect_game(game), profile=profile)
+        profile = (
+            user_profile(self.library, project_id) if game.engine_id == WINDOWS_ENGINE_ID else None
+        )
+        locations = provider.locations(root, self.library.inspect_game(game), profile=profile)
+        return game.engine_id, provider, locations
 
     def upload_store(self, project_id):
         require_capability(self.library, project_id, "save_file_management")
@@ -160,23 +177,25 @@ class SaveFiles:
         return self.uploads.for_project_saves(project_id)
 
     def status(self, project_id):
-        provider, locations = self._context(project_id)
+        engine_id, provider, locations = self._context(project_id)
         managed = isinstance(provider, SaveUploadProvider)
         entries: list[dict] = []
+        recognized: set[Path] = set()
         for location in locations:
             try:
                 with open_directory(location.path) as directory:
-                    entries.extend(
-                        row
-                        for entry in provider.entries(location)
-                        if (row := _entry_row(project_id, entry, directory))
-                    )
+                    for entry in provider.entries(location):
+                        if (row := _entry_row(project_id, entry, directory)) is not None:
+                            entries.append(row)
+                            recognized.update(location.path / member for member in entry.members)
             except (FileNotFoundError, NotADirectoryError):
                 continue
         entries.sort(key=lambda item: (item["modified_at"], item["path"]), reverse=True)
-        return {
-            "entries": entries[:MAX_LIST_ENTRIES],
-            "truncated": len(entries) > MAX_LIST_ENTRIES,
+        visible = entries[:MAX_LIST_ENTRIES]
+        truncated = len(entries) > MAX_LIST_ENTRIES
+        result = {
+            "entries": visible,
+            "truncated": truncated,
             "targets": [
                 {
                     "id": _location_id(project_id, location),
@@ -188,10 +207,21 @@ class SaveFiles:
             ],
             "writable": managed and self.saves.writable(project_id),
         }
+        if engine_id == WINDOWS_ENGINE_ID:
+            imported, history_truncated = imported_windows_files(
+                self.library, project_id, recognized
+            )
+            imported.sort(key=lambda item: (item.info.st_mtime_ns, item.relative), reverse=True)
+            remaining = MAX_LIST_ENTRIES - len(visible)
+            result["imported_entries"] = [
+                _imported_row(project_id, item) for item in imported[:remaining]
+            ]
+            result["truncated"] = truncated or history_truncated or len(imported) > remaining
+        return result
 
     def _entry(self, project_id, uid, *, manage=False):
         self.uploads.valid_id(uid)
-        provider, locations = self._context(project_id, manage=manage)
+        _, provider, locations = self._context(project_id, manage=manage)
         for location in locations:
             for entry in provider.entries(location):
                 if _entry_id(project_id, entry) == uid:
@@ -212,7 +242,7 @@ class SaveFiles:
         return entry.name + ".zip", "application/zip", save_zip(files)
 
     def _upload_plan(self, project_id, target_id, upload_id):
-        provider, locations = self._context(project_id, manage=True)
+        _, provider, locations = self._context(project_id, manage=True)
         target = next(
             (
                 location

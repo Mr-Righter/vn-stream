@@ -4,6 +4,7 @@ import { useId, useReducer, useRef, useState } from 'react';
 import { useContent } from '../../api/content-client.js';
 import type {
   SaveFilesEntry,
+  SaveFilesImportedEntry,
   SaveFilesStatus,
   SaveFilesTarget,
 } from '../../api/generated/types.gen.js';
@@ -37,6 +38,7 @@ export function SaveFilesPage({
 }) {
   const path = saveFilesPath(projectId);
   const headingId = useId();
+  const importedHeadingId = useId();
   const [version, refresh] = useReducer((value) => value + 1, 0);
   const listing = useContent<SaveFilesStatus>(path, version * 2 + Number(sessionBlocksWrites), {
     enabled: active && canView,
@@ -44,6 +46,7 @@ export function SaveFilesPage({
   const writeLocked =
     sessionBlocksWrites || listing.loading || !!listing.error || !listing.value?.writable;
   const entries = listing.value?.entries ?? [];
+  const importedEntries = windowsImport ? (listing.value?.imported_entries ?? []) : [];
   const operations = useSaveFileOperations(path, active && canManage, writeLocked, refresh);
 
   return (
@@ -111,11 +114,30 @@ export function SaveFilesPage({
               ))}
             </ul>
           ) : (
-            listing.value && (
+            listing.value &&
+            !importedEntries.length && (
               <Typography.Text type="secondary">{t('saveFiles.empty')}</Typography.Text>
             )
           )}
           <SaveFilesReview operations={operations} writeLocked={writeLocked} />
+        </section>
+      )}
+      {active && canView && importedEntries.length > 0 && (
+        <section
+          id="imported-save-files"
+          className="vn-content-page"
+          aria-labelledby={importedHeadingId}
+        >
+          <div className="vn-content-toolbar">
+            <Typography.Title level={3} id={importedHeadingId}>
+              {t('saveFiles.importedTitle')}
+            </Typography.Title>
+          </div>
+          <ul className="vn-save-file-list">
+            {importedEntries.map((entry) => (
+              <SaveFileRow key={entry.id} entry={entry} path={path} />
+            ))}
+          </ul>
         </section>
       )}
       {windowsImport && (
@@ -245,19 +267,23 @@ function SaveFileRow({
   writeLocked,
   remove,
 }: {
-  entry: SaveFilesEntry;
+  entry: SaveFilesEntry | SaveFilesImportedEntry;
   path: string;
-  canManage: boolean;
-  writeLocked: boolean;
-  remove: (entryId: string) => Promise<void>;
+  canManage?: boolean;
+  writeLocked?: boolean;
+  remove?: (entryId: string) => Promise<void>;
 }) {
-  const kind = {
-    slot: entry.slot === null ? t('saves.manual') : t('saveFiles.slot', { slot: entry.slot }),
-    quick: t('saves.quick'),
-    continue: t('saveFiles.continue'),
-    system: t('saves.global'),
-  }[entry.kind];
-  const thumbnail = entry.has_thumbnail ? saveFileThumbnailURL(path, entry) : undefined;
+  const known = 'kind' in entry ? entry : undefined;
+  const kind =
+    known &&
+    {
+      slot: known.slot === null ? t('saves.manual') : t('saveFiles.slot', { slot: known.slot }),
+      auto: t('saves.auto'),
+      quick: t('saves.quick'),
+      continue: t('saveFiles.continue'),
+      system: t('saves.global'),
+    }[known.kind];
+  const thumbnail = known?.has_thumbnail ? saveFileThumbnailURL(path, known) : undefined;
 
   return (
     <li className="vn-save-file-row">
@@ -270,12 +296,12 @@ function SaveFileRow({
           {entry.path}
         </Typography.Text>
         <Space size={[8, 4]} wrap>
-          <Tag>{kind}</Tag>
+          {kind && <Tag>{kind}</Tag>}
           <Typography.Text type="secondary">{t(`saveFiles.${entry.scope}`)}</Typography.Text>
           <Typography.Text type="secondary">{date(entry.modified_at)}</Typography.Text>
           <Typography.Text type="secondary">{bytes(entry.size_bytes)}</Typography.Text>
         </Space>
-        {canManage && (
+        {known && canManage && remove && (
           <Space wrap>
             <Button
               href={saveFileDownloadURL(path, entry.id)}

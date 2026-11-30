@@ -12,6 +12,10 @@ def initialize(library):
             "(id TEXT PRIMARY KEY, project_id TEXT NOT NULL, kind TEXT NOT NULL, "
             "state TEXT NOT NULL, record TEXT NOT NULL)"
         )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS content_operations_project_kind_state "
+            "ON content_operations(project_id, kind, state)"
+        )
 
     def active(project_id):
         with library.db.transaction() as db:

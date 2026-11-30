@@ -3299,6 +3299,7 @@
           "kind": {
             "enum": [
               "slot",
+              "auto",
               "quick",
               "continue",
               "system"
@@ -3348,13 +3349,56 @@
           "name",
           "path",
           "scope",
-          "kind",
-          "slot",
           "modified_at",
           "size_bytes",
+          "kind",
+          "slot",
           "has_thumbnail"
         ],
         "title": "SaveFilesEntry",
+        "type": "object"
+      },
+      "SaveFilesImportedEntry": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "modified_at": {
+            "format": "date-time",
+            "title": "Modified At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "project",
+              "wine"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "scope",
+          "modified_at",
+          "size_bytes"
+        ],
+        "title": "SaveFilesImportedEntry",
         "type": "object"
       },
       "SaveFilesPreview": {
@@ -3415,6 +3459,13 @@
               "$ref": "#/components/schemas/SaveFilesEntry"
             },
             "title": "Entries",
+            "type": "array"
+          },
+          "imported_entries": {
+            "items": {
+              "$ref": "#/components/schemas/SaveFilesImportedEntry"
+            },
+            "title": "Imported Entries",
             "type": "array"
           },
           "targets": {

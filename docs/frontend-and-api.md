@@ -28,6 +28,8 @@ The destination list includes existing `save`, `saves` and `savedata` directorie
 
 ONScripter, Kirikiri and Windows projects with `save_view` list recognized saves and available thumbnails through `/api/v2/projects/{project_id}/save-files`. The list shows where each item was found. The `save_file_management` capability enables downloading an original file or a ZIP of its group, uploading one save and its companion or a single-save ZIP, and deleting one group. Stop the game before confirming a write. The preview identifies changed files, and the result links to a backup when the operation replaced or removed files.
 
+Windows save discovery checks supported paths declared in the game's `SaveData/SavePath.txt` before scanning the usual locations. The Saves tab displays recognized slots and system files. An **Imported files** section shows existing files from completed imports that the available format rules did not identify. Both lists refresh after an import.
+
 ### When a public field changes
 
 Edit the FastAPI response or request model and its producer. From the repository root, run the generator, verify the result, then typecheck its consumers.

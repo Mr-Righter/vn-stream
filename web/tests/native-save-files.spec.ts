@@ -256,26 +256,34 @@ test('the Windows list remains read-only and refreshes after an existing import'
   page,
 }) => {
   await setup(page, 'windows');
+  const windowsSave = (id: string, name: string, kind: string, index: number | null) => ({
+    ...slot,
+    id,
+    name,
+    path: `Documents/Game/SaveData/${name}`,
+    scope: 'wine',
+    kind,
+    slot: index,
+    has_thumbnail: false,
+  });
+  const recognized = [
+    windowsSave('auto', 'AutoSaveData0.svd', 'auto', 0),
+    windowsSave('manual', 'SaveData2.svd', 'slot', 2),
+    windowsSave('system', 'SystemData.dat', 'system', null),
+  ];
+  const importedFile = {
+    id: 'unrecognized',
+    name: 'progress.bin',
+    path: 'Documents/Game/SaveData/progress.bin',
+    scope: 'wine',
+    modified_at: '2025-02-03T04:05:06Z',
+    size_bytes: 930,
+  };
   let imported = false;
   await page.route(`**${saves}`, (route) =>
     route.fulfill({
       json: {
-        data: listing(
-          imported
-            ? [
-                {
-                  ...slot,
-                  id: 'imported',
-                  name: 'game_data.sys',
-                  path: 'Documents/ESCUDE/save/game_data.sys',
-                  scope: 'wine',
-                  kind: 'system',
-                  slot: null,
-                  has_thumbnail: false,
-                },
-              ]
-            : [],
-        ),
+        data: imported ? { ...listing(recognized), imported_entries: [importedFile] } : listing([]),
       },
     }),
   );
@@ -312,13 +320,22 @@ test('the Windows list remains read-only and refreshes after an existing import'
   });
   await page.goto(gameURL);
   const viewer = page.getByRole('region', { name: '已识别的存档' });
+  const importedViewer = page.getByRole('region', { name: '已导入文件' });
   await expect(viewer.getByText('未识别到可查看的存档。', { exact: true })).toBeVisible();
+  await expect(importedViewer).toHaveCount(0);
   await page.getByRole('button', { name: /导入随包存档.*全 CG/ }).click();
   await page.getByRole('button', { name: '确认导入', exact: true }).click();
-  await expect(
-    viewer.getByText('Documents/ESCUDE/save/game_data.sys', { exact: true }),
-  ).toBeVisible();
-  await expect(viewer.getByText('Wine 用户目录', { exact: true })).toBeVisible();
+  await expect(viewer.getByRole('listitem')).toHaveText([
+    /AutoSaveData0\.svd.*自动存档/,
+    /SaveData2\.svd.*档位 2/,
+    /SystemData\.dat.*全局数据/,
+  ]);
+  await expect(importedViewer.getByText(importedFile.path, { exact: true })).toBeVisible();
+  await expect(importedViewer.getByText('Wine 用户目录', { exact: true })).toBeVisible();
+  await expect(viewer.getByText(importedFile.path, { exact: true })).toHaveCount(0);
+  await expect(importedViewer.getByRole('link', { name: '下载', exact: true })).toHaveCount(0);
+  await expect(importedViewer.getByRole('button', { name: '删除存档' })).toHaveCount(0);
+  await expect(importedViewer.locator('img')).toHaveCount(0);
   await expect(viewer.getByRole('link', { name: '下载', exact: true })).toHaveCount(0);
   await expect(viewer.getByRole('button', { name: '选择存档文件' })).toHaveCount(0);
   await expect(viewer.getByRole('button', { name: '删除存档' })).toHaveCount(0);
@@ -330,4 +347,34 @@ test('the Windows list remains read-only and refreshes after an existing import'
       ),
     ),
   ).toBe(true);
+});
+
+test('Windows displays existing imported files when no format is recognized', async ({ page }) => {
+  await setup(page, 'windows');
+  await page.route(`**${saves}`, (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          ...listing([]),
+          imported_entries: [
+            {
+              id: 'raw',
+              name: 'progress.bin',
+              path: 'savedata/progress.bin',
+              scope: 'project',
+              modified_at: '2025-02-03T04:05:06Z',
+              size_bytes: 930,
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(gameURL);
+  const imported = page.getByRole('region', { name: '已导入文件' });
+  await expect(imported.getByText('savedata/progress.bin', { exact: true })).toBeVisible();
+  await expect(imported.getByText('游戏目录', { exact: true })).toBeVisible();
+  await expect(page.getByText('未识别到可查看的存档。', { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

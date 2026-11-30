@@ -9,6 +9,7 @@ from vn_stream.engines.registry import ADAPTERS, capabilities
 ONS_SLOT = b"ONS\x02\x08" + b"\0" * 64
 KAG_STATE = b"\xff\xfe" + "(const %[])".encode("utf-16le")
 KAG_BINARY_STATE = b"KBAD100\0\x80"
+WINDOWS_NM2_SAVE = b"NM2\xfd" + b"\x01" * 16
 
 
 def provider(engine_id):
@@ -167,3 +168,124 @@ def test_windows_recognizes_artemis_tyrano_and_the_selected_escude_profile(tmp_p
     assert found["savedata", "save0001.dat"].thumbnail == "save0001.png"
     assert found["Documents/ESCUDE/Haison_cn/save", "game_data.sys"].location.scope == "wine"
     assert found["Documents/ESCUDE/Haison_cn/save", "save_007.dat"].slot == 7
+
+
+def test_windows_recognizes_nm2_save_kinds_in_the_save_data_directory(tmp_path):
+    engine = provider("windows")
+    destination = tmp_path / "SAVEdata"
+    destination.mkdir()
+    for name in ("savedata4.SVD", "AutoSaveData0.svd", "SystemData.dat", "other.svd"):
+        (destination / name).write_bytes(WINDOWS_NM2_SAVE)
+    (destination / "SaveData8.svd").write_bytes(b"unknown header")
+    (destination / "SaveData12.svd").symlink_to(destination / "savedata4.SVD")
+    (tmp_path / "SaveData9.svd").write_bytes(WINDOWS_NM2_SAVE)
+
+    locations = engine.locations(tmp_path, Inspection("windows", "detected"))
+    found = {
+        entry.name: (entry.kind, entry.slot, entry.members)
+        for location in locations
+        for entry in engine.entries(location)
+    }
+    assert found == {
+        "savedata4.SVD": ("slot", 4, ("savedata4.SVD",)),
+        "AutoSaveData0.svd": ("auto", 0, ("AutoSaveData0.svd",)),
+        "SystemData.dat": ("system", None, ("SystemData.dat",)),
+    }
+
+
+def test_windows_prefers_cp932_save_path_beyond_the_conventional_scan_depth(tmp_path):
+    engine = provider("windows")
+    project = tmp_path / "game"
+    profile = tmp_path / "profile"
+    hints = project / "Savedata"
+    hints.mkdir(parents=True)
+    (hints / "savepath.TXT").write_bytes(
+        (
+            "//SavePath=<none>\r\n"
+            "savepath = <MYDOCUMENTS>\\studio\\game\\profile\\extra\\美少女万華鏡\\\r\n"
+        ).encode("cp932")
+    )
+    directory = "DOCUMENTS/Studio/Game/Profile/Extra/美少女万華鏡/SaveData"
+    destination = profile / directory
+    destination.mkdir(parents=True)
+    (destination / "SaveData0.svd").write_bytes(WINDOWS_NM2_SAVE)
+
+    locations = engine.locations(project, Inspection("windows", "detected"), profile=profile)
+    assert (locations[0].scope, locations[0].directory) == ("wine", directory)
+    assert [entry.name for entry in engine.entries(locations[0])] == ["SaveData0.svd"]
+
+
+@pytest.mark.parametrize(
+    ("hint", "encoding", "expected_scope", "expected_directory"),
+    [
+        ("<none>", "utf-8-sig", "project", "SaveData"),
+        ("<APPDATA>\\Studio\\SaveData\\", "utf-16", "wine", "AppData/Roaming/Studio/SaveData"),
+    ],
+)
+def test_windows_resolves_known_save_path_bases(
+    tmp_path, hint, encoding, expected_scope, expected_directory
+):
+    engine = provider("windows")
+    project = tmp_path / "game"
+    profile = tmp_path / "profile"
+    (project / "SaveData").mkdir(parents=True)
+    (profile / "AppData/Roaming/Studio/SaveData").mkdir(parents=True)
+    (project / "SaveData/SavePath.txt").write_text(f"SavePath={hint}", encoding=encoding)
+
+    locations = engine.locations(project, Inspection("windows", "detected"), profile=profile)
+    assert (locations[0].scope, locations[0].directory) == (expected_scope, expected_directory)
+
+
+@pytest.mark.parametrize(
+    "hint",
+    [
+        "<MYDOCUMENTS>\\Link\\inner",
+        "<MYDOCUMENTS>\\Ambiguous\\inner\\inner\\inner\\inner",
+        "<MYDOCUMENTS>\\..\\Outside",
+        "C:\\User\\Documents\\Studio",
+        "<MYDOCUMENTS>\\\\Studio",
+        "<UNKNOWN>\\Studio",
+        "<MYDOCUMENTS>\\Studio\\game\\extra\\more\nSavePath=<none>",
+    ],
+)
+def test_windows_ignores_unconfined_or_ambiguous_save_hints(tmp_path, hint):
+    engine = provider("windows")
+    project = tmp_path / "game"
+    profile = tmp_path / "profile"
+    (project / "SaveData").mkdir(parents=True)
+    (project / "SaveData/SavePath.txt").write_text(f"SavePath={hint}")
+    documents = profile / "Documents"
+    (documents / "Standard/SaveData").mkdir(parents=True)
+    (documents / "Studio/game/extra/more/SaveData").mkdir(parents=True)
+    (documents / "Ambiguous/inner/inner/inner/inner/SaveData").mkdir(parents=True)
+    (documents / "ambiguous").write_text("Ambiguous sibling")
+    (profile / "Outside/SaveData").mkdir(parents=True)
+    (documents / "Link").symlink_to(profile / "Outside", target_is_directory=True)
+
+    locations = engine.locations(project, Inspection("windows", "detected"), profile=profile)
+    assert [location.directory for location in locations] == [
+        ".",
+        "SaveData",
+        "Documents",
+        "Documents/Standard/SaveData",
+    ]
+
+
+@pytest.mark.parametrize("mode", ["symlink", "oversized"])
+def test_windows_rejects_save_path_config_outside_its_file_bounds(tmp_path, mode):
+    engine = provider("windows")
+    project = tmp_path / "game"
+    profile = tmp_path / "profile"
+    (project / "SaveData").mkdir(parents=True)
+    (profile / "Documents/Studio/deep/deep/extra/SaveData").mkdir(parents=True)
+    hint = "SavePath=<MYDOCUMENTS>\\Studio\\deep\\deep\\extra\n"
+    config = project / "SaveData/SavePath.txt"
+    if mode == "symlink":
+        outside = tmp_path / "outside.txt"
+        outside.write_text(hint)
+        config.symlink_to(outside)
+    else:
+        config.write_text(hint + "//" + " " * (16 * 1024))
+
+    locations = engine.locations(project, Inspection("windows", "detected"), profile=profile)
+    assert [location.directory for location in locations] == [".", "SaveData", "Documents"]

@@ -624,7 +624,9 @@ body {
 .vn-save-file-details > * {
   max-width: 100%;
 }
-#native-save-files + #windows-saves {
+#native-save-files + #windows-saves,
+#native-save-files + #imported-save-files,
+#imported-save-files + #windows-saves {
   margin-block-start: var(--vn-space-md);
 }
 .vn-content-toolbar {

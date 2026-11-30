@@ -58,7 +58,7 @@ def user_profile(library, project_id):
 
 
 def available_targets(project_root, profile):
-    result = []
+    result: list[WindowsSaveTarget] = []
     with os.scandir(project_root) as entries:
         result.extend(
             WindowsSaveTarget("project", item.name, Path(item.path))
@@ -67,7 +67,7 @@ def available_targets(project_root, profile):
         )
     if profile is None:
         return result
-    todo = deque()
+    todo: deque[tuple[Path, int]] = deque()
     for label in PROFILE_DIRS:
         try:
             path = casefold_path(profile, label, {})
@@ -97,7 +97,7 @@ def available_targets(project_root, profile):
     return result
 
 
-def recovery_target(library, project_id, scope):
+def _target_root(library, project_id, scope):
     root = scope["root"]
     relative = scope["directory"]
     validate_relative(relative)
@@ -111,4 +111,15 @@ def recovery_target(library, project_id, scope):
             raise ValueError(text("windowsSaves.invalidTarget"))
     else:
         raise ValueError(text("windowsSaves.invalidTarget"))
+    return base, relative
+
+
+def recovery_target(library, project_id, scope):
+    base, relative = _target_root(library, project_id, scope)
     return safe(base, relative)
+
+
+def imported_target(library, project_id, scope, cache):
+    base, relative = _target_root(library, project_id, scope)
+    path = casefold_path(base, relative, cache)
+    return path, path.relative_to(base)

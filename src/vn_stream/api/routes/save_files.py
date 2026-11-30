@@ -28,15 +28,18 @@ ATTACHMENTS: dict[int | str, dict[str, Any]] = {
 }
 
 
-class SaveFilesEntry(BaseModel):
+class SaveFilesImportedEntry(BaseModel):
     id: str
     name: str
     path: str
     scope: Scope
-    kind: Literal["slot", "quick", "continue", "system"]
-    slot: int | None
     modified_at: datetime
     size_bytes: int
+
+
+class SaveFilesEntry(SaveFilesImportedEntry):
+    kind: Literal["slot", "auto", "quick", "continue", "system"]
+    slot: int | None
     has_thumbnail: bool
 
 
@@ -48,6 +51,7 @@ class SaveFilesTarget(BaseModel):
 
 class SaveFilesStatus(BaseModel):
     entries: list[SaveFilesEntry]
+    imported_entries: list[SaveFilesImportedEntry] = Field(default_factory=list)
     targets: list[SaveFilesTarget]
     writable: bool
     truncated: bool
@@ -122,7 +126,7 @@ def save_file_routes(service, jobs):
         )
     )
 
-    @router.get(PREFIX, response_model=Success[SaveFilesStatus])
+    @router.get(PREFIX, response_model=Success[SaveFilesStatus], response_model_exclude_unset=True)
     def list_save_files(project_id: str):
         return success(_call(service.status, project_id))
 

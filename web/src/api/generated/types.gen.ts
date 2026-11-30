@@ -1826,7 +1826,7 @@ export type SaveFilesEntry = {
     /**
      * Kind
      */
-    kind: 'slot' | 'quick' | 'continue' | 'system';
+    kind: 'slot' | 'auto' | 'quick' | 'continue' | 'system';
     /**
      * Modified At
      */
@@ -1851,6 +1851,36 @@ export type SaveFilesEntry = {
      * Slot
      */
     slot: number | null;
+};
+
+/**
+ * SaveFilesImportedEntry
+ */
+export type SaveFilesImportedEntry = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Modified At
+     */
+    modified_at: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Scope
+     */
+    scope: 'project' | 'wine';
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
 };
 
 /**
@@ -1893,6 +1923,10 @@ export type SaveFilesStatus = {
      * Entries
      */
     entries: Array<SaveFilesEntry>;
+    /**
+     * Imported Entries
+     */
+    imported_entries?: Array<SaveFilesImportedEntry>;
     /**
      * Targets
      */

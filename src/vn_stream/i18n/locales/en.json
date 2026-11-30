@@ -656,6 +656,7 @@
   "windowsSaves.notFound": "The Windows save import or backup was not found.",
   "windowsSaves.ioFailed": "Could not read or write the Windows save files. Check storage availability and permissions.",
   "saveFiles.title": "Recognized saves",
+  "saveFiles.importedTitle": "Imported files",
   "saveFiles.empty": "No recognizable saves found.",
   "saveFiles.refresh": "Refresh saves",
   "saveFiles.truncated": "The list shows only some of the saves.",

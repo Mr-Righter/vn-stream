@@ -656,6 +656,7 @@
   "windowsSaves.notFound": "找不到这次 Windows 存档导入或备份。",
   "windowsSaves.ioFailed": "无法读写 Windows 存档，请检查存储是否可用以及目录权限。",
   "saveFiles.title": "已识别的存档",
+  "saveFiles.importedTitle": "已导入文件",
   "saveFiles.empty": "未识别到可查看的存档。",
   "saveFiles.refresh": "刷新存档",
   "saveFiles.truncated": "列表仅显示部分存档。",

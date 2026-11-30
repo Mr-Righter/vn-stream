@@ -1,8 +1,11 @@
 """Read, transfer and recover opaque save files through the project API."""
 
 import io
+import json
+import os
 import zipfile
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from PIL import Image
@@ -10,6 +13,7 @@ from PIL import Image
 from tests.auth_helpers import TestClient, api_data, sign_in
 from tests.unit.test_windows_saves import profile, register, upload
 from vn_stream.api.app import create_app
+from vn_stream.saves import file_service
 
 
 def image(format):
@@ -263,3 +267,93 @@ def test_windows_can_only_view_its_current_saves_without_the_bundled_source(tmp_
         assert client.get(f"{url}/{entry['id']}/thumbnail").status_code == 200
         assert client.get(f"{url}/{entry['id']}/download").status_code == 409
         assert client.get(f"{url}/{entry['id']}/delete-preview").status_code == 409
+
+
+def test_windows_save_history_lists_only_unrecognized_current_files(tmp_path, monkeypatch):
+    data, games = tmp_path / "data", tmp_path / "games"
+    with TestClient(create_app(data, [games], "secret", library_root=games)) as client:
+        sign_in(client, "secret")
+        _, project_id, endpoint = register(client, games)
+        directory = "Documents/Another Game/SaveData"
+        saved = profile(data, project_id) / directory
+        saved.mkdir(parents=True)
+        target = next(
+            t["id"] for t in state(client, endpoint)["targets"] if t["label"] == directory
+        )
+        files = {
+            "SaveData4.svd": b"NM2\xfdmanual",
+            "AutoSaveData0.svd": b"NM2\xfdautomatic",
+            "SystemData.dat": b"NM2\xfdsystem",
+            "save0001.dat": b"Artemis",
+            "save0001.png": image("PNG"),
+            "SaveData8.svd": b"unknown format",
+            "nested/progress.bin": b"old",
+            "missing.dat": b"delete this",
+            "linked.dat": b"replace with a link",
+            "hardlinked.dat": b"replace with a hard link",
+        }
+        for count, selection in enumerate((files, {"nested/progress.bin": b"updated progress"})):
+            source = {
+                "source": "upload",
+                "target_id": target,
+                "upload_id": upload(client, endpoint, selection),
+            }
+            preview = api_data(client.post(endpoint + "/preview", json=source))
+            confirmation = {
+                **source,
+                "revision": preview["revision"],
+                "request_id": "history-" + str(count),
+            }
+            assert api_data(client.post(endpoint + "/apply", json=confirmation))["imported"] == len(
+                selection
+            )
+        outside = tmp_path / "outside.dat"
+        outside.write_bytes(b"outside")
+        (saved / "missing.dat").unlink()
+        (saved / "linked.dat").unlink()
+        (saved / "linked.dat").symlink_to(outside)
+        (saved / "hardlinked.dat").unlink()
+        os.link(outside, saved / "hardlinked.dat")
+        (saved / "not-imported.dat").write_bytes(b"no import record")
+        (saved / "nested/progress.bin").write_bytes(b"updated by the game")
+        (saved / "nested/progress.bin").rename(saved / "nested/PROGRESS.bin")
+        (saved / "nested").rename(saved / "NESTED")
+        saved.rename(saved.with_name("SAVEDATA"))
+        displayed = "Documents/Another Game/SAVEDATA"
+
+        # A malformed relative path and an unsuccessful operation never supply entries.
+        db = client.app.state.services.catalog.db
+        with db.transaction() as connection:
+            for status, relative in (
+                ("completed", "../../outside.dat"),
+                ("failed", "not-imported.dat"),
+                ("recovered", "not-imported.dat"),
+            ):
+                record = {
+                    "scope": {"root": "profile", "directory": directory},
+                    "entries": [{"relative": relative, "path": str(outside)}],
+                }
+                connection.execute(
+                    "INSERT INTO content_operations VALUES (?,?,?,?,?)",
+                    (uuid4().hex, project_id, "windows_save_import", status, json.dumps(record)),
+                )
+        url = endpoint.removesuffix("/windows-saves") + "/save-files"
+        listing = state(client, url)
+        assert {
+            row["path"]: (row["scope"], row["size_bytes"]) for row in listing["imported_entries"]
+        } == {
+            f"{displayed}/NESTED/PROGRESS.bin": ("wine", len(b"updated by the game")),
+            f"{displayed}/SaveData8.svd": ("wine", len(b"unknown format")),
+        }
+        assert len(listing["imported_entries"]) == 2
+        assert {row["name"]: (row["kind"], row["slot"]) for row in listing["entries"]} == {
+            "SaveData4.svd": ("slot", 4),
+            "AutoSaveData0.svd": ("auto", 0),
+            "SystemData.dat": ("system", None),
+            "save0001.dat": ("slot", 1),
+        }
+        assert listing["truncated"] is False
+        monkeypatch.setattr(file_service, "MAX_LIST_ENTRIES", 5)
+        listing = state(client, url)
+        assert len(listing["entries"]) == 4 and len(listing["imported_entries"]) == 1
+        assert listing["truncated"] is True
