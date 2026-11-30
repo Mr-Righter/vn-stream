@@ -17,8 +17,9 @@ from vn_stream.i18n import text
 from vn_stream.imports.archive import (
     Limits,
 )
+from vn_stream.projects.locations import project as project_location
 from vn_stream.projects.maintenance import ProjectMaintenance
-from vn_stream.projects.manifest import read_manifest
+from vn_stream.projects.manifest import MANIFEST_MAX_LENGTH, read_manifest
 from vn_stream.projects.models import Project
 from vn_stream.storage.database import Database
 from vn_stream.storage.files import atomic_json
@@ -123,6 +124,21 @@ class ProjectCatalog:
         if content.get("launch_entry") != entry:
             content["launch_entry"] = entry
             atomic_json(project / ".vn-stream/project.json", content)
+
+    def set_custom_name(self, project_id: str, name: str | None) -> Project:
+        with self.lock:
+            project = project_location(self, project_id)
+            self.maintenance.check(project_id, include_imports=True)
+            manifest = read_manifest(project, project_id)
+            if name != manifest.get("custom_name"):
+                if name is None:
+                    manifest.pop("custom_name", None)
+                else:
+                    manifest["custom_name"] = name
+                if len(json.dumps(manifest, ensure_ascii=False)) > MANIFEST_MAX_LENGTH:
+                    raise ValueError(text("projects.nameManifestTooLarge"))
+                atomic_json(project / ".vn-stream/project.json", manifest)
+            return self.get(project_id)
 
     def record(self, game: Project) -> Project:
         with self.lock:

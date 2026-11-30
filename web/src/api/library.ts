@@ -1,5 +1,10 @@
 import { requestData, requestResource } from './client.js';
-import type { StartRequest, Stream, WindowsLaunchEntryRequest } from './generated/types.gen.js';
+import type {
+  ProjectNameRequest,
+  StartRequest,
+  Stream,
+  WindowsLaunchEntryRequest,
+} from './generated/types.gen.js';
 import type { Session } from './player.js';
 import type { Engine, Project, ProjectDeletion } from './types.js';
 
@@ -16,6 +21,14 @@ export async function refreshProjects() {
 export const updateLaunchEntry = (projectId: string, entry: string) => {
   const body: WindowsLaunchEntryRequest = { entry };
   return requestData<Project>(`projects/${encodeURIComponent(projectId)}/launch-entry`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+};
+export const updateProjectName = (projectId: string, name: string | null) => {
+  const body: ProjectNameRequest = { name };
+  return requestData<Project>(`projects/${encodeURIComponent(projectId)}/name`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

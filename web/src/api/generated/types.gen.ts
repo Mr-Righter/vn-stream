@@ -1340,6 +1340,10 @@ export type Project = {
      */
     available: boolean;
     capabilities: Capabilities;
+    /**
+     * Custom Name
+     */
+    custom_name?: string | null;
     deletion: DeletionTask | null;
     /**
      * Engine Display Name
@@ -1414,6 +1418,16 @@ export type Project = {
      */
     size_bytes: number | null;
     windows_launch?: WindowsLaunch | null;
+};
+
+/**
+ * ProjectNameRequest
+ */
+export type ProjectNameRequest = {
+    /**
+     * Name
+     */
+    name: string | null;
 };
 
 /**
@@ -4057,6 +4071,68 @@ export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponses = {
 };
 
 export type SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponse = SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponses[keyof SetLaunchEntryApiV2ProjectsProjectIdLaunchEntryPutResponses];
+
+export type SetProjectNameApiV2ProjectsProjectIdNamePutData = {
+    body: ProjectNameRequest;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/name';
+};
+
+export type SetProjectNameApiV2ProjectsProjectIdNamePutErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type SetProjectNameApiV2ProjectsProjectIdNamePutError = SetProjectNameApiV2ProjectsProjectIdNamePutErrors[keyof SetProjectNameApiV2ProjectsProjectIdNamePutErrors];
+
+export type SetProjectNameApiV2ProjectsProjectIdNamePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessProject;
+};
+
+export type SetProjectNameApiV2ProjectsProjectIdNamePutResponse = SetProjectNameApiV2ProjectsProjectIdNamePutResponses[keyof SetProjectNameApiV2ProjectsProjectIdNamePutResponses];
 
 export type ListSavesApiV2ProjectsProjectIdSavesGetData = {
     body?: never;

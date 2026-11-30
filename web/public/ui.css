@@ -308,6 +308,10 @@ body {
   margin: 0 0 8px;
   overflow-wrap: anywhere;
 }
+.vn-app .vn-project-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .vn-app .badges {
   display: flex;
   margin-top: var(--vn-space-sm);

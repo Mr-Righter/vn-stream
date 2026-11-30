@@ -2,16 +2,31 @@
 
 import json
 from pathlib import Path
+from unicodedata import category
 
 from vn_stream.i18n import text
+
+CUSTOM_NAME_MAX_LENGTH = 512
+MANIFEST_MAX_LENGTH = 64 * 1024
+
+
+def normalized_custom_name(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    name = value.strip()
+    if not 1 <= len(name) <= CUSTOM_NAME_MAX_LENGTH or any(
+        category(character) in ("Cc", "Cs", "Zl", "Zp") for character in value
+    ):
+        return None
+    return name
 
 
 def _read_json(path: Path) -> dict:
     if path.is_symlink():
         raise ValueError(text("errors.backupMetadataContainsALink"))
     with path.open(encoding="utf-8") as file:
-        content = file.read(64 * 1024 + 1)
-    if len(content) > 64 * 1024:
+        content = file.read(MANIFEST_MAX_LENGTH + 1)
+    if len(content) > MANIFEST_MAX_LENGTH:
         raise ValueError(text("errors.backupMetadataExceedsTheSizeLimit"))
     value = json.loads(content)
     if not isinstance(value, dict):
@@ -35,3 +50,10 @@ def read_manifest(project: Path, project_id: str | None = None) -> dict:
     ):
         raise ValueError(text("errors.theBackedUpGameStructureIsIncomplete"))
     return manifest
+
+
+def read_custom_name(project: Path, project_id: str) -> str | None:
+    try:
+        return normalized_custom_name(read_manifest(project, project_id).get("custom_name"))
+    except (OSError, ValueError, RecursionError):
+        return None

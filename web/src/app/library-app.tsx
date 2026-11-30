@@ -178,6 +178,7 @@ export function LibraryApp({
             actions={{
               chooseRuntime: (value) => library.choose(game, value),
               setLaunchEntry: (entry) => library.setLaunchEntry(game, entry),
+              rename: (name) => library.renameProject(game, name),
               changeTab: (tab) => navigateContent(contentHash(game.project_id, tab)),
               play: () => {
                 void confirmDraftNavigation(() => {

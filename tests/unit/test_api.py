@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+from shutil import copytree
 
 import pytest
 
@@ -291,6 +293,82 @@ def test_recommendation_details_refresh_and_authenticated_icon(client, tmp_path)
     assert client.get(f"/api/v2/projects/{game['project_id']}/icon").status_code == 404
     client.cookies.clear()
     assert client.get(f"/api/v2/projects/{game['project_id']}/icon").status_code == 401
+
+
+def test_custom_project_name_survives_refresh_restart_and_reimport(tmp_path):
+    root = tmp_path / "games"
+    source = project(root / "renpy/Archive Name")
+    options = source / "game/options.rpy"
+    options.write_text('define config.name = _("Wrong name")\n')
+    saves = source / "game/saves"
+    saves.mkdir()
+    save = saves / "progress.dat"
+    save.write_bytes(b"original progress")
+    data = tmp_path / "data"
+    with TestClient(create_app(data, [root], "secret", library_root=root)) as client:
+        sign_in(client, "secret")
+        [game] = api_data(client.post("/api/v2/projects/refresh"))
+        assert game["name"] == "Wrong name"
+        path = f"/api/v2/projects/{game['project_id']}"
+        response = client.put(path + "/name", json={"name": "  正确なタイトル  "})
+        assert response.status_code == 200
+        renamed = api_data(response)
+        assert renamed["name"] == renamed["custom_name"] == "正确なタイトル"
+        assert (renamed["project_id"], renamed["path"]) == (game["project_id"], game["path"])
+        options.write_text('define config.name = _("New automatic name")\n')
+        response = client.post("/api/v2/projects/refresh")
+        assert api_data(response)[0]["name"] == renamed["name"]
+        assert response.json()["discovery"]["added_project_ids"] == []
+
+    with TestClient(create_app(data, [root], "secret", library_root=root)) as client:
+        sign_in(client, "secret")
+        assert api_data(client.get(path))["name"] == renamed["name"]
+
+    destination = tmp_path / "new-games"
+    copy = destination / "renpy/Restored"
+    copytree(source, copy)
+    with TestClient(
+        create_app(tmp_path / "new-data", [destination], "secret", library_root=destination)
+    ) as client:
+        sign_in(client, "secret")
+        [restored] = api_data(client.post("/api/v2/projects/refresh"))
+        assert restored["project_id"] == game["project_id"]
+        assert restored["name"] == renamed["name"]
+        reset = api_data(client.put(path + "/name", json={"name": None}))
+        assert reset["name"] == "New automatic name"
+        assert reset["custom_name"] is None
+        assert "custom_name" not in json.loads((copy / ".vn-stream/project.json").read_text())
+    assert save.read_bytes() == (copy / save.relative_to(source)).read_bytes() == b"original progress"
+
+
+@pytest.mark.parametrize("body", [{}, {"name": " "}, {"name": "a" * 513}, {"name": "new\n"}])
+def test_project_name_rejects_invalid_input(client, tmp_path, body):
+    source = project(tmp_path / "nas/Game")
+    game = api_data(client.post("/api/v2/projects", json={"path": str(source)}))
+    path = f"/api/v2/projects/{game['project_id']}"
+    assert client.put(path + "/name", json=body).status_code == 422
+    assert api_data(client.get(path))["name"] == game["name"]
+
+
+def test_project_name_reports_write_failure_and_deletion_conflict(client, tmp_path, monkeypatch):
+    source = project(tmp_path / "nas/Game")
+    game = api_data(client.post("/api/v2/projects", json={"path": str(source)}))
+    path = f"/api/v2/projects/{game['project_id']}"
+    manifest = source / ".vn-stream/project.json"
+    before = manifest.read_bytes()
+
+    def deny_write(*args):
+        raise PermissionError("read-only manifest")
+
+    with monkeypatch.context() as mock:
+        mock.setattr("vn_stream.projects.catalog.atomic_json", deny_write)
+        failed = client.put(path + "/name", json={"name": "New name"})
+    assert failed.status_code == 400
+    assert api_data(failed)["error"]["code"] == "projects.nameWriteFailed"
+    monkeypatch.setattr(client.app.state.deletions, "_launch", lambda _: None)
+    assert client.delete(path).status_code == 202
+    assert client.put(path + "/name", json={"name": "New name"}).status_code == 409
+    assert manifest.read_bytes() == before
 
 
 def test_new_runtime_id_preserves_manual_renpy_choice(client, tmp_path):

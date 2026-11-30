@@ -75,9 +75,37 @@ def test_launch_entry_is_explicit_confined_and_revalidated(library):
     assert selected["windows_launch"]["entry"] == "Game.exe"
     assert json.loads((project / ".vn-stream/project.json").read_text())["launch_entry"] == "Game.exe"
 
+    renamed = api_data(client.put(path + "/name", json={"name": "Windows Story"}))
+    assert renamed["name"] == "Windows Story"
+    assert renamed["project_id"] == game["project_id"]
+    assert renamed["windows_launch"]["entry"] == "Game.exe"
+
     (project / "Game.exe").unlink()
     assert api_data(client.get(path))["windows_launch"] == {"entry": "Game.exe", "candidates": []}
     assert client.post(path + "/start", json={}).status_code == 409
+
+
+def test_project_name_cannot_make_an_existing_manifest_unreadable(library):
+    client, root = library
+    project = root / "windows" / "Game"
+    project.mkdir(parents=True)
+    pe(project / "Game.exe")
+    [game] = api_data(client.post("/api/v2/projects/refresh"))
+    path = f"/api/v2/projects/{game['project_id']}"
+    assert client.put(path + "/launch-entry", json={"entry": "Game.exe"}).status_code == 200
+    file = project / ".vn-stream/project.json"
+    manifest = json.loads(file.read_text())
+    manifest["extension"] = ""
+    manifest["extension"] = "x" * (64 * 1024 - len(json.dumps(manifest)) - 50)
+    file.write_text(json.dumps(manifest))
+    before = file.read_bytes()
+    assert api_data(client.get(path))["windows_launch"]["entry"] == "Game.exe"
+
+    response = client.put(path + "/name", json={"name": "新" * 512})
+    assert response.status_code == 409
+    assert api_data(response)["error"]["code"] == "projects.nameManifestTooLarge"
+    assert file.read_bytes() == before
+    assert api_data(client.get(path))["windows_launch"]["entry"] == "Game.exe"
 
 
 def test_windows_executables_do_not_override_native_detection(tmp_path):

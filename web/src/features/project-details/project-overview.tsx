@@ -3,11 +3,13 @@ import type { Project } from '../../api/types.js';
 import { bytes, date } from '../../ui/format.js';
 import { messageOf, t, type MessageInput } from '../../ui/preferences-store.js';
 import { useState } from 'react';
+import { ProjectNameEditor } from './project-name-editor.js';
 
 export function ProjectOverview({
   game,
   runtimeChoice,
   chooseRuntime,
+  rename,
   entryDisabled,
   savingEntry,
   setLaunchEntry,
@@ -15,6 +17,7 @@ export function ProjectOverview({
   game: Project;
   runtimeChoice: string;
   chooseRuntime: (value: string) => void;
+  rename: (name: string | null) => Promise<void>;
   entryDisabled: boolean;
   savingEntry: boolean;
   setLaunchEntry: (entry: string) => Promise<void>;
@@ -138,7 +141,11 @@ export function ProjectOverview({
               },
               { key: 'last', label: t('ui.lastPlayed'), children: date(game.last_played_at) },
               { key: 'duration', label: t('ui.playTime'), children: playTime },
-              { key: 'name', label: t('ui.gameName'), children: game.name },
+              {
+                key: 'name',
+                label: t('ui.gameName'),
+                children: <ProjectNameEditor game={game} rename={rename} />,
+              },
               {
                 key: 'version',
                 label: t('ui.gameVersion'),

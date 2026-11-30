@@ -11,6 +11,7 @@ from vn_stream.engines.registry import (
     project_runtimes,
 )
 from vn_stream.engines.windows import WINDOWS_ENGINE_ID
+from vn_stream.projects.manifest import read_custom_name
 from vn_stream.projects.metadata import game_info
 from vn_stream.runtimes.catalog import available_runtimes
 from vn_stream.sessions.history import summary
@@ -24,6 +25,7 @@ class ProjectQueries:
 
     def describe_project(self, game, *, refresh=False, minimal=False, installed=None):
         project = Path(game.path)
+        custom_name = read_custom_name(project, game.project_id)
         inspection = (
             Inspection(game.engine_id, "import_record", engine_version=game.engine_version)
             if minimal
@@ -73,7 +75,8 @@ class ProjectQueries:
             **windows_launch,
             **return_info,
             **summary(self.catalog.paths.session, game.project_id),
-            "name": info.get("display_name") or game.name,
+            "name": custom_name or info.get("display_name") or game.name,
+            "custom_name": custom_name,
             "engine_display_name": engine["display_name"],
             "engine_name_key": engine["engine_name_key"],
             "icon_url": (

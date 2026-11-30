@@ -18,6 +18,10 @@ The esbuild script packages these entries, shared code, styles, fonts and icons 
 
 Windows project details include `windows_launch` with the saved entry and current PE candidates. `PUT /api/v2/projects/{project_id}/launch-entry` saves the selected filename. The normal Play request still chooses the runtime. The refresh endpoint includes `discovery.added_project_ids` for the newly discovered games list.
 
+The Game name row in project details opens the name editor. `PUT /api/v2/projects/{project_id}/name` stores a custom name in the portable project manifest and returns the updated project. Send `{"name":null}` to restore the automatically detected name. The response field `name` is the name displayed in details and the library. `custom_name` is null when the project uses its automatically detected or imported name.
+
+To restore a custom name on another server, copy the complete project directory, including `.vn-stream/project.json`, to the matching engine directory and refresh the library.
+
 ### When a public field changes
 
 Edit the FastAPI response or request model and its producer. From the repository root, run the generator, verify the result, then typecheck its consumers.

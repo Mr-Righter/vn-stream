@@ -8,6 +8,7 @@ import {
   retryProjectDeletion,
   startProject,
   updateLaunchEntry,
+  updateProjectName,
 } from '../../api/library.js';
 import { getSession, stopSession, type Session } from '../../api/player.js';
 import type { Engine, Project, ProjectDeletion } from '../../api/types.js';
@@ -80,13 +81,27 @@ export class LibraryController extends Store<Snapshot> {
     this.update({ choices: { ...this.data.choices, [game.project_id]: value } });
   }
   clearDiscovery = () => this.update({ addedIds: [] });
-  setLaunchEntry = async (game: Project, entry: string) => {
-    const updated = await updateLaunchEntry(game.project_id, entry);
-    await this.refreshing?.catch(() => {});
+  private mergeProject(projectId: string, changes: Partial<Project>) {
     this.collectionRevision++;
-    this.update({ games: this.data.games.map((item) =>
-      item.project_id === updated.project_id ? updated : item,
-    ) });
+    this.update({
+      games: this.data.games.map((item) =>
+        item.project_id === projectId ? { ...item, ...changes } : item,
+      ),
+    });
+  }
+  setLaunchEntry = async (game: Project, entry: string) => {
+    const { name, custom_name, ...updated } = await updateLaunchEntry(game.project_id, entry);
+    await this.refreshing?.catch(() => {});
+    this.mergeProject(game.project_id, updated);
+  };
+  renameProject = async (game: Project, name: string | null) => {
+    const updated = await updateProjectName(game.project_id, name);
+    this.mergeProject(game.project_id, {
+      name: updated.name,
+      custom_name: updated.custom_name,
+    });
+    // Reload after a stale scan so projects it registered are included as well.
+    if (this.refreshing) void this.refresh(false, true).catch(() => {});
   };
   private async refreshSession() {
     if (this.checking) return this.checking;

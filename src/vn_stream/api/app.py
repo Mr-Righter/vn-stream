@@ -22,6 +22,7 @@ from vn_stream.api.schemas.projects import (
     Engine,
     ImportRequest,
     Project,
+    ProjectNameRequest,
     RefreshedProjects,
     Runtime,
     RuntimeRelease,
@@ -141,6 +142,25 @@ def create_app(
     )
     def game_details(project_id: str):
         return success(describe_game(find_game(project_id)))
+
+    @app.put(
+        "/api/v2/projects/{project_id}/name",
+        response_model=Success[Project],
+        response_model_exclude_unset=True,
+    )
+    def set_project_name(project_id: str, request: ProjectNameRequest):
+        try:
+            game = library.set_custom_name(project_id, request.name)
+        except KeyError:
+            raise HTTPException(404, text("errors.gameNotFound")) from None
+        except ValueError as error:
+            raise HTTPException(
+                409, error.args[0] if error.args else text("common.requestFailed")
+            ) from error
+        except OSError as error:
+            logging.getLogger(__name__).error("Project name update failed: errno=%s", error.errno)
+            raise HTTPException(400, text("projects.nameWriteFailed")) from error
+        return success(describe_game(game))
 
     @app.get("/api/v2/projects/{project_id}/icon", response_class=FileResponse)
     def icon(project_id: str):

@@ -14,6 +14,7 @@ type DetailsActions = {
   changeTab: (tab: string) => void;
   chooseRuntime: (value: string) => void;
   setLaunchEntry: (entry: string) => Promise<void>;
+  rename: (name: string | null) => Promise<void>;
   play: () => void;
   remove: () => void;
   stop: () => void;
@@ -104,6 +105,7 @@ export function GameDetails({
           game={game}
           runtimeChoice={runtimeChoice}
           chooseRuntime={actions.chooseRuntime}
+          rename={actions.rename}
           entryDisabled={!!starting || sameRunning || session.state === 'recovering' || !!game.deletion}
           savingEntry={savingEntry}
           setLaunchEntry={async (entry) => {

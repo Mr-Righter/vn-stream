@@ -1,11 +1,12 @@
 """Project command contracts; unknown fields are rejected."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from vn_stream.api.schemas.envelopes import ErrorMessage, Success, Timestamp, from_record
 from vn_stream.engines.contracts import EngineId
+from vn_stream.projects.manifest import CUSTOM_NAME_MAX_LENGTH, normalized_custom_name
 
 
 class ImportRequest(BaseModel):
@@ -94,6 +95,21 @@ class WindowsLaunchEntryRequest(BaseModel):
     entry: str = Field(min_length=1, max_length=255)
 
 
+class ProjectNameRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, Field(min_length=1, max_length=CUSTOM_NAME_MAX_LENGTH)] | None
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        name = normalized_custom_name(value)
+        if name is None:
+            raise ValueError("Invalid project name")
+        return name
+
+
 class WindowsExecutable(BaseModel):
     path: str
     architecture: Literal["x86", "x86_64"]
@@ -107,6 +123,7 @@ class WindowsLaunch(BaseModel):
 class Project(BaseModel):
     project_id: str
     name: str
+    custom_name: str | None = None
     path: str
     engine_id: str
     engine_version: str | None
