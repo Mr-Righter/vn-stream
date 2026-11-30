@@ -20,6 +20,10 @@ async function frameColor(page: Page) {
     if (green > 130 && red < 90 && blue < 90) return 'green';
     if (blue > 130 && red < 90 && green < 90) return 'blue';
     return null;
+  }).catch((error: unknown) => {
+    // The player can navigate once it learns the initial Wine window size.
+    if (error instanceof Error && error.message.includes('Execution context was destroyed')) return null;
+    throw error;
   });
 }
 

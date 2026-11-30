@@ -1,6 +1,9 @@
 #!/usr/bin/with-contenv bash
 set -euo pipefail
 : "${PASSWORD:?Set a nonempty PASSWORD for the streaming endpoint}"
+# Debian Wine uses this directory for sockets. Its fallback needs Unix mode
+# bits on a file inside the prefix, which some NAS ACL mounts do not preserve.
+install -d -m 0700 -o abc -g abc -- "/run/user/$(id -u abc)"
 # Do not recursively chown NAS games or SDKs; only initialize service-owned paths.
 for directory in database runtimes uploads tasks/session save-backups wine-prefixes cache/projects tmp logs; do
   mkdir -p "/data/$directory"

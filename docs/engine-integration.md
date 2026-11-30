@@ -36,7 +36,7 @@ Selkies carries the media and desktop input. VN Stream's control channel handles
 
 Explicit Windows selection and discovery beneath `windows/` use the Windows adapter. For automatic archive import, native engine detection runs first. Windows detection reads PE headers from executables at the game root. The chosen entry is stored in the portable project manifest and checked again before launch.
 
-The container packages Wine 10 with both x86 loaders. It stores the prefix and isolated home under `/data/wine-prefixes/{project_id}/`. The session worker kills and waits for the corresponding wineserver before releasing the lease. If cleanup cannot be confirmed, restart the container to recover the session. A recognized game-local UIF pair uses a native winmm override. The legacy 32-bit YU-RIS layout with UIF starts in an 800 × 600 Wine virtual desktop to capture its fullscreen Direct3D output. Game compatibility and any additional dependencies must be verified per title.
+The container packages Wine 10 with both x86 loaders. It stores the prefix and isolated home under `/data/wine-prefixes/{project_id}/`. Container startup prepares a private `/run/user/<uid>/` for Wine sockets, so Wine can reconnect even when the prefix is on a NAS volume that presents Unix permissions through ACLs. The session worker kills and waits for the corresponding wineserver before releasing the lease. If cleanup cannot be confirmed, restart the container to recover the session. A recognized game-local UIF pair uses a native winmm override. The legacy 32-bit YU-RIS layout with UIF starts in an 800 × 600 Wine virtual desktop to capture its fullscreen Direct3D output. Game compatibility and any additional dependencies must be verified per title.
 
 ## Verify a build
 
