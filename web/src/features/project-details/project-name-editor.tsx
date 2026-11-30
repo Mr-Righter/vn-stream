@@ -1,4 +1,5 @@
 import { Alert, Button, Flex, Input, Modal, Space, type InputRef } from 'antd';
+import { Pencil } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import type { Project } from '../../api/types.js';
 import { messageOf, t, type MessageInput } from '../../ui/preferences-store.js';
@@ -48,6 +49,7 @@ export function ProjectNameEditor({
         <Button
           type="link"
           size="small"
+          icon={<Pencil size={16} aria-hidden="true" />}
           disabled={unavailable}
           onClick={() => {
             setError(null);

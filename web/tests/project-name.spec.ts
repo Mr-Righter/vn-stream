@@ -26,6 +26,7 @@ test('rename, cancel and restore an imported name through the game details', asy
   const dialog = page.getByRole('dialog', { name: '修改名称', exact: true });
   const input = dialog.getByRole('textbox', { name: '游戏名', exact: true });
   const save = dialog.getByRole('button', { name: '保存名称', exact: true });
+  await expect(rename.locator('svg.lucide-pencil')).toBeVisible();
   await rename.click();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue(originalName);
