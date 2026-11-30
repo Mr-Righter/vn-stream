@@ -50,7 +50,8 @@ RUN dpkg --add-architecture i386 && \
     apt-get -o Acquire::Retries=3 update && \
     apt-get -o Acquire::Retries=3 -o Dpkg::Options::=--force-unsafe-io install -y --no-install-recommends \
       wine=${WINE_VERSION} wine32:i386=${WINE_VERSION} wine64=${WINE_VERSION} \
-      libpulse0:i386 libgl1-mesa-dri:amd64 libgl1-mesa-dri:i386 && \
+      libpulse0:i386 libgl1:i386 libglx-mesa0:i386 libgl1-mesa-dri:amd64 libgl1-mesa-dri:i386 \
+      libxrandr2:i386 libxcursor1:i386 libxi6:i386 && \
     test -x /usr/bin/wine && test -x /usr/bin/wineboot && test -x /usr/bin/wineserver && \
     rm -rf /var/lib/apt/lists/*
 

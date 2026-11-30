@@ -132,6 +132,7 @@ def verify_image(image: str, *, isolated: bool) -> None:
             docker("exec", "--user", "abc", container, "wine", "--version").startswith("wine-10.0"),
             "The packaged Wine runner is unavailable",
         )
+        docker("exec", container, "test", "-e", "/usr/lib/i386-linux-gnu/libGL.so.1")
         docker("exec", container, "test", "!", "-e", "/config/ssl")
         docker("exec", "--user", "abc", container, "test", "!", "-w", BUNDLE)
         check(
