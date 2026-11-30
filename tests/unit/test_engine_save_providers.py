@@ -147,6 +147,7 @@ def test_windows_recognizes_artemis_tyrano_and_the_selected_escude_profile(tmp_p
         folder = profile / "Documents" / "ESCUDE" / name / "save"
         folder.mkdir(parents=True)
         (folder / "game_data.sys").write_bytes(b"system")
+        (folder / "save_007.dat").write_bytes(b"numbered save")
     inspection = Inspection("windows", "detected", "haison_cn.exe")
 
     locations = engine.locations(project, inspection, profile=profile)
@@ -160,7 +161,9 @@ def test_windows_recognizes_artemis_tyrano_and_the_selected_escude_profile(tmp_p
         ("savedata", "save0001.dat"),
         ("savedata", "saveg.dat"),
         ("Documents/ESCUDE/Haison_cn/save", "game_data.sys"),
+        ("Documents/ESCUDE/Haison_cn/save", "save_007.dat"),
     }
     assert found[".", "vn_tyrano_data.sav"].members == ("vn_tyrano_data.sav", "vn_sf.sav")
     assert found["savedata", "save0001.dat"].thumbnail == "save0001.png"
     assert found["Documents/ESCUDE/Haison_cn/save", "game_data.sys"].location.scope == "wine"
+    assert found["Documents/ESCUDE/Haison_cn/save", "save_007.dat"].slot == 7

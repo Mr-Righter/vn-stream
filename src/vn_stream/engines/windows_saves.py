@@ -27,6 +27,7 @@ _ESCUDE_PROFILES = {
 _ESCUDE_LOCATIONS = {
     f"documents/escude/{folder.casefold()}/save" for _, folder in _ESCUDE_PROFILES.values()
 }
+_ESCUDE_SLOT = re.compile(r"save_([0-9]{3})\.dat")
 _ARTEMIS_SLOT = re.compile(r"save([0-9]{4})\.dat")
 _ARTEMIS_THUMB = re.compile(r"save[0-9]{4}\.png")
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -97,12 +98,13 @@ def _profile_directories(profile: Path) -> list[str]:
     return paths
 
 
-def _matches(name: str) -> bool:
+def _matches(name: str, *, escude: bool) -> bool:
     value = name.casefold()
     return (
-        value in {"game_data.sys", "saveg.dat"}
+        value == "saveg.dat"
         or value.endswith(("_tyrano_data.sav", "_sf.sav"))
         or bool(_ARTEMIS_SLOT.fullmatch(value) or _ARTEMIS_THUMB.fullmatch(value))
+        or (escude and (value == "game_data.sys" or bool(_ESCUDE_SLOT.fullmatch(value))))
     )
 
 
@@ -121,29 +123,30 @@ class WindowsSaveProvider:
         return locations + existing_locations(profile, profile_dirs, "wine")
 
     def entries(self, location: SaveLocation) -> list[SaveEntry]:
-        files = read_signatures(location, _matches)
+        escude = location.scope == "wine" and location.directory.casefold() in _ESCUDE_LOCATIONS
+        files = read_signatures(location, lambda name: _matches(name, escude=escude))
         names = matching_names(files)
         result = []
+        artemis = False
         for folded, name in names.items():
             if name is None:
                 continue
             if slot := _ARTEMIS_SLOT.fullmatch(folded):
+                artemis = True
                 image = names.get(folded.removesuffix(".dat") + ".png")
                 if image is not None and not files[image].head.startswith(_PNG_SIGNATURE):
                     image = None
                 members = (name, image) if image is not None else (name,)
                 result.append(SaveEntry(location, name, "slot", int(slot[1]), members, image))
+            elif escude and (slot := _ESCUDE_SLOT.fullmatch(folded)):
+                result.append(SaveEntry(location, name, "slot", int(slot[1]), (name,)))
             elif folded.endswith("_tyrano_data.sav"):
                 companion = names.get(folded.removesuffix("_tyrano_data.sav") + "_sf.sav")
                 if companion is not None:
                     result.append(SaveEntry(location, name, "slot", None, (name, companion)))
-        if (
-            location.scope == "wine"
-            and location.directory.casefold() in _ESCUDE_LOCATIONS
-            and (name := names.get("game_data.sys")) is not None
-        ):
+        if escude and (name := names.get("game_data.sys")) is not None:
             result.append(SaveEntry(location, name, "system", None, (name,)))
-        if any(entry.slot is not None for entry in result) and (name := names.get("saveg.dat")):
+        if artemis and (name := names.get("saveg.dat")):
             result.append(SaveEntry(location, name, "system", None, (name,)))
         return result
 

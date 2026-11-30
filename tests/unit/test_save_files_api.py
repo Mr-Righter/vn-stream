@@ -223,16 +223,42 @@ def test_windows_can_only_view_its_current_saves_without_the_bundled_source(tmp_
         saved.mkdir()
         (saved / "save0001.dat").write_bytes(b"opaque")
         (saved / "save0001.png").write_bytes(image("PNG"))
+        (saved / "save_015.dat").write_bytes(b"same name outside the ESCUDE directory")
         escude = profile(data, project_id) / "Documents/ESCUDE/Haison_cn/save"
         escude.mkdir(parents=True)
-        (escude / "game_data.sys").write_bytes(b"progress")
+        target = next(
+            item["id"]
+            for item in state(client, endpoint)["targets"]
+            if item["label"] == "Documents/ESCUDE/Haison_cn/save"
+        )
+        files = {
+            "game_data.sys": b"progress",
+            "save_001.dat": b"first personal save",
+            "SAVE_014.DAT": b"last personal save",
+        }
+        source = {
+            "source": "upload",
+            "target_id": target,
+            "upload_id": upload(client, endpoint, files),
+        }
+        preview = api_data(client.post(endpoint + "/preview", json=source))
+        applied = api_data(
+            client.post(
+                endpoint + "/apply",
+                json={**source, "revision": preview["revision"], "request_id": "escude-slots"},
+            )
+        )
+        assert applied["imported"] == 3
         url = endpoint.removesuffix("/windows-saves") + "/save-files"
         listing = state(client, url)
         assert not listing["writable"] and listing["targets"] == []
-        assert {item["path"] for item in listing["entries"]} == {
-            "savedata/save0001.dat",
-            "Documents/ESCUDE/Haison_cn/save/game_data.sys",
+        assert {item["path"]: (item["kind"], item["slot"]) for item in listing["entries"]} == {
+            "savedata/save0001.dat": ("slot", 1),
+            "Documents/ESCUDE/Haison_cn/save/game_data.sys": ("system", None),
+            "Documents/ESCUDE/Haison_cn/save/save_001.dat": ("slot", 1),
+            "Documents/ESCUDE/Haison_cn/save/SAVE_014.DAT": ("slot", 14),
         }
+        assert {name: (escude / name).read_bytes() for name in files} == files
         entry = next(item for item in listing["entries"] if item["name"] == "save0001.dat")
         assert client.get(f"{url}/{entry['id']}/thumbnail").status_code == 200
         assert client.get(f"{url}/{entry['id']}/download").status_code == 409
