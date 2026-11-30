@@ -7,6 +7,7 @@ import logging
 import zipfile
 from pathlib import Path
 
+from vn_stream.engines.windows_saves import escude_directory
 from vn_stream.i18n import text
 from vn_stream.imports.directory_uploads import (
     SAVE_UPLOAD_MAX_BYTES,
@@ -15,34 +16,20 @@ from vn_stream.imports.directory_uploads import (
 )
 from vn_stream.projects.locations import project, require_capability
 from vn_stream.saves.operations import WINDOWS_IMPORT
-from vn_stream.saves.windows_paths import (
-    WindowsSaveTarget,
-    available_targets,
-    casefold_path,
-    check_contents,
-    snapshot,
-    user_profile,
-    validate_relative,
-)
+from vn_stream.saves.scoped_files import casefold_path, check_contents, snapshot, validate_relative
+from vn_stream.saves.windows_paths import WindowsSaveTarget, available_targets, user_profile
 
 LOG = logging.getLogger(__name__)
 BUNDLED_FILE = "全CG存档/save/game_data.sys"
-RECIPES = {"haison_cn.exe": ("Haison", "Haison_cn"), "haison_fd2.exe": ("Haison_FD2", "Haison_FD2")}
 
 
 def _recipe(root, selected_entry, profile):
-    if not selected_entry or profile is None or selected_entry.casefold() not in RECIPES:
+    if profile is None or (directory := escude_directory(root, selected_entry)) is None:
         return None
-    product, folder = RECIPES[selected_entry.casefold()]
     try:
-        settings, _ = snapshot(root / "configure.cfg", 64 * 1024)
-        lines = settings.splitlines()
-        marker = [b"[General]", b"Company=ESCUDE", b"Product=" + product.encode()]
-        if lines[:3] != marker:
-            return None
         bundled, _ = snapshot(root / BUNDLED_FILE, SAVE_UPLOAD_MAX_BYTES, header_only=True)
         check_contents(bundled)
-        path = casefold_path(profile, f"Documents/ESCUDE/{folder}/save", {})
+        path = casefold_path(profile, directory, {})
         if path.exists() and not path.is_dir():
             return None
         return WindowsSaveTarget("profile", path.relative_to(profile).as_posix(), path)
@@ -59,7 +46,7 @@ class WindowsSaveImport:
         self.saves = saves
         self.jobs = jobs
         self.library = saves.library
-        self.uploads = DirectoryUploads(self.library, jobs, project_saves=True)
+        self.uploads = DirectoryUploads(self.library, jobs, save_scope="windows")
 
     def require_project(self, project_id):
         require_capability(self.library, project_id, "windows_save_import")

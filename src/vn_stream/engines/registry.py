@@ -3,7 +3,13 @@
 from dataclasses import replace
 from pathlib import Path
 
-from vn_stream.engines.contracts import Capabilities, EngineAdapter, Inspection, LaunchPlan
+from vn_stream.engines.contracts import (
+    Capabilities,
+    EngineAdapter,
+    Inspection,
+    LaunchPlan,
+    SaveProvider,
+)
 from vn_stream.engines.krkr.adapter import KrkrAdapter
 from vn_stream.engines.ons.adapter import OnsAdapter
 from vn_stream.engines.renpy.adapter import RenPyAdapter
@@ -32,6 +38,11 @@ def capabilities(engine_id: str | None) -> Capabilities:
     if adapter:
         merged.update(adapter.capabilities)
     return merged
+
+
+def save_provider(engine_id: str | None) -> SaveProvider | None:
+    adapter = ADAPTERS.get(engine_id) if engine_id is not None else None
+    return getattr(adapter, "save_provider", None)
 
 
 def describe_engine(engine_id):

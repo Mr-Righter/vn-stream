@@ -10,6 +10,8 @@ CAPABILITIES: Capabilities = {
     "save_management": False,
     "save_editing": False,
     "save_migration": False,
+    "save_view": True,
+    "save_file_management": True,
     "native_actions": False,
     "exit_mode": "stop",
     "uses_original_engine_version": False,

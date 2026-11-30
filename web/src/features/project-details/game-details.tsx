@@ -70,7 +70,11 @@ export function GameDetails({
       label: <TabLabel icon={<Images size={16} />} text={t('assets.tab')} />,
     });
   }
-  if (game.capabilities.save_management || game.capabilities.windows_save_import) {
+  if (
+    game.capabilities.save_management ||
+    game.capabilities.windows_save_import ||
+    game.capabilities.save_view
+  ) {
     tabs.push({
       value: 'saves',
       label: <TabLabel icon={<Archive size={16} />} text={t('saves.tab')} />,

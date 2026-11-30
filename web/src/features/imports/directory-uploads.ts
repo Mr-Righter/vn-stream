@@ -9,13 +9,18 @@ const STORAGE = 'vn-stream:directory-upload';
 type Entry = DirectoryFile;
 type Snapshot = DirectoryUploadRecord;
 type Selection = { name: string; total: number; files: { path: string; file: File }[] };
-type Options = { resourcePath?: string; storageKey?: string; invalidFolderMessage?: string };
+type Options = {
+  resourcePath?: string;
+  storageKey?: string;
+  invalidFolderMessage?: string;
+  selectionMode?: 'folder' | 'files';
+};
 const cancelled = () => new DOMException('Cancelled', 'AbortError');
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Tracks staged folder metadata and byte transfer. Consumers own import operations. */
+/** Tracks staged file metadata and byte transfer. Consumers own import operations. */
 export class DirectoryUpload {
-  readonly supported = 'webkitdirectory' in document.createElement('input');
+  readonly supported: boolean;
   snapshot: Snapshot | null = null;
   selection: Selection | null = null;
   requestId = '';
@@ -28,11 +33,15 @@ export class DirectoryUpload {
   private readonly resourcePath: string;
   private readonly storageKey: string;
   private readonly invalidFolderMessage: string;
+  private readonly selectionMode: 'folder' | 'files';
 
   constructor(private changed: () => void, options: Options = {}) {
     this.resourcePath = options.resourcePath ?? 'uploads/directories';
     this.storageKey = options.storageKey ?? STORAGE;
     this.invalidFolderMessage = options.invalidFolderMessage ?? 'ui.chooseOneCompleteGameFolder';
+    this.selectionMode = options.selectionMode ?? 'folder';
+    this.supported =
+      this.selectionMode === 'files' || 'webkitdirectory' in document.createElement('input');
     try {
       const value = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
       if (value && typeof value.id === 'string' && /^[a-f0-9]{32}$/.test(value.id)) {
@@ -142,6 +151,10 @@ export class DirectoryUpload {
   }
   choose(files: FileList | null) {
     this.selection = null;
+    if (this.selectionMode === 'files') {
+      this.setSelection(flatSelection(files));
+      return;
+    }
     if (!files?.length) throw new AppError('ui.thereAreNoFilesToUploadEmptyFoldersCannot');
     if (files.length > 100000) throw new AppError('ui.theFolderContainsTooManyFiles');
     let name = '',
@@ -175,7 +188,9 @@ export class DirectoryUpload {
       selected.push({ path, file });
     }
     selected.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-    const selection = { name, total, files: selected };
+    this.setSelection({ name, total, files: selected });
+  }
+  private setSelection(selection: Selection) {
     this.validate(selection);
     this.selection = selection;
     this.changed();
@@ -194,7 +209,11 @@ export class DirectoryUpload {
       ) ||
       (state.state !== 'manifest' && state.files.length !== selection.files.length)
     ) {
-      throw new AppError('ui.theFolderDoesNotMatchTheSavedManifestReselect');
+      throw new AppError(
+        this.selectionMode === 'files'
+          ? 'saveFiles.reselect'
+          : 'ui.theFolderDoesNotMatchTheSavedManifestReselect',
+      );
     }
   }
   private checkCancelled() {
@@ -228,7 +247,10 @@ export class DirectoryUpload {
   }
   private async transfer() {
     if (!this.snapshot) {
-      if (!this.selection) throw new AppError(this.invalidFolderMessage);
+      if (!this.selection)
+        throw new AppError(
+          this.selectionMode === 'files' ? 'saveFiles.invalidSelection' : this.invalidFolderMessage,
+        );
       try {
         const result = await this.request<Snapshot>('', 'POST', {
           name: this.selection.name,
@@ -257,7 +279,12 @@ export class DirectoryUpload {
     await this.refresh();
     this.checkCancelled();
     if (this.snapshot!.state === 'complete') return this.savedId;
-    if (!this.selection) throw new AppError('ui.reselectTheSameOriginalFolderToContinueUploading');
+    if (!this.selection)
+      throw new AppError(
+        this.selectionMode === 'files'
+          ? 'saveFiles.reselect'
+          : 'ui.reselectTheSameOriginalFolderToContinueUploading',
+      );
     this.validate(this.selection);
     if (this.snapshot!.state === 'manifest') {
       for (let i = 0; i < this.selection.files.length; i += BATCH) {
@@ -331,4 +358,21 @@ export class DirectoryUpload {
     this.detach();
     this.changed();
   }
+}
+
+function flatSelection(files: FileList | null): Selection {
+  if (!files?.length || files.length > 2) throw new AppError('saveFiles.invalidSelection');
+  const selected = Array.from(files, (file) => ({ path: file.name, file }));
+  if (
+    selected.some(({ path }) => !path || path === '.' || path === '..' || /[/\\:\u0000-\u001f\u007f]/.test(path)) ||
+    new Set(selected.map(({ path }) => path.toLowerCase())).size !== selected.length ||
+    (selected.length > 1 && selected.some(({ path }) => /\.zip$/i.test(path)))
+  )
+    throw new AppError('saveFiles.invalidSelection');
+  selected.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return {
+    name: selected[0].path,
+    total: selected.reduce((size, { file }) => size + file.size, 0),
+    files: selected,
+  };
 }

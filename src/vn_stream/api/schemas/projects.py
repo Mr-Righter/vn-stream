@@ -79,6 +79,8 @@ class Capabilities(BaseModel):
     exit_mode: str
     uses_original_engine_version: bool
     windows_save_import: bool = False
+    save_view: bool = False
+    save_file_management: bool = False
 
 
 class DeletionTask(BaseModel):

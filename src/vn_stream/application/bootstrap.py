@@ -8,6 +8,7 @@ from vn_stream.imports.jobs import ImportJobs
 from vn_stream.projects.catalog import ProjectCatalog
 from vn_stream.projects.deletions import Deletions
 from vn_stream.projects.queries import ProjectQueries
+from vn_stream.saves.file_service import SaveFiles
 from vn_stream.saves.migrations import SaveMigrations
 from vn_stream.saves.operations import Saves
 from vn_stream.saves.signing import SigningJobs
@@ -27,6 +28,7 @@ class Services:
     assets: Assets
     saves: Saves
     windows_saves: WindowsSaveImport
+    save_files: SaveFiles
     queries: ProjectQueries
     launcher: GameLauncher
     lease: ServiceLease
@@ -91,6 +93,7 @@ def _assemble(data, roots, lease, library_root, discovery_roots):
         assets,
         saves,
         WindowsSaveImport(saves, imports),
+        SaveFiles(saves, imports),
         queries,
         GameLauncher(catalog, sessions, data / "runtimes"),
         lease,

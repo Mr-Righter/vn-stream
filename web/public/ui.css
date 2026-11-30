@@ -541,12 +541,12 @@ body {
   gap: var(--vn-space-md);
   min-width: 0;
 }
-.vn-windows-saves-fields {
+.vn-save-file-fields {
   display: grid;
   gap: var(--vn-space-sm);
   min-width: 0;
 }
-.vn-windows-saves-fields > .ant-btn {
+.vn-save-file-fields > .ant-btn {
   justify-self: start;
   max-width: 100%;
   height: auto;
@@ -555,11 +555,12 @@ body {
   text-align: start;
 }
 .vn-windows-save-review .ant-card-head-title,
-.vn-windows-save-path {
+.vn-save-file-dialog .ant-modal-title,
+.vn-save-file-path {
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.vn-windows-save-files {
+.vn-save-preview-files {
   max-height: 20rem;
   margin: 0;
   padding: 0;
@@ -568,18 +569,63 @@ body {
   border: 1px solid var(--vn-border);
   border-radius: var(--vn-radius);
 }
-.vn-windows-save-files > li {
+.vn-save-preview-files > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--vn-space-sm);
   padding: var(--vn-space-xs) var(--vn-space-sm);
 }
-.vn-windows-save-files > li + li {
+.vn-save-preview-files > li + li {
   border-top: 1px solid var(--vn-border);
 }
-.vn-windows-save-files .ant-tag {
+.vn-save-preview-files .ant-tag {
   margin-inline-end: 0;
+}
+.vn-save-file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--vn-border);
+  border-radius: var(--vn-radius);
+  background: var(--vn-surface);
+}
+.vn-save-file-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--vn-space-sm);
+  min-width: 0;
+  padding: var(--vn-space-sm);
+}
+.vn-save-file-row + .vn-save-file-row {
+  border-top: 1px solid var(--vn-border);
+}
+.vn-save-file-thumbnail {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(3rem, 16vw, 6rem);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--vn-radius);
+  background: var(--vn-raised);
+}
+.vn-save-file-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vn-save-file-details {
+  display: grid;
+  justify-items: start;
+  gap: var(--vn-space-xs);
+  min-width: 0;
+}
+.vn-save-file-details > * {
+  max-width: 100%;
+}
+#native-save-files + #windows-saves {
+  margin-block-start: var(--vn-space-md);
 }
 .vn-content-toolbar {
   display: flex;

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal, TypeGuard
 
 from vn_stream.engines.contracts import Capabilities, ExecutableCandidate, Inspection, LaunchPlan
+from vn_stream.engines.windows_saves import PROVIDER as SAVE_PROVIDER
 from vn_stream.i18n import text
 from vn_stream.runtimes.native import native_environment, resolve_native_runtime
 from vn_stream.storage.files import safe
@@ -130,11 +131,13 @@ class WindowsAdapter:
         "save_editing": False,
         "save_migration": False,
         "windows_save_import": True,
+        "save_view": True,
         "native_actions": False,
         "exit_mode": "stop",
         "uses_original_engine_version": False,
     }
     inspect_project = staticmethod(inspect_project)
+    save_provider = SAVE_PROVIDER
     resolve_runtime = staticmethod(resolve_native_runtime)
     runtime_compatibility = staticmethod(runtime_compatibility)
 

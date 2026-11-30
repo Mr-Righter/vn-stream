@@ -3,9 +3,10 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, NotRequired, Protocol, TypedDict
+from typing import Literal, NotRequired, Protocol, TypedDict, runtime_checkable
 
 EngineId = str
+SaveKind = Literal["slot", "quick", "continue", "system"]
 
 
 class Capabilities(TypedDict):
@@ -17,6 +18,8 @@ class Capabilities(TypedDict):
     exit_mode: str
     uses_original_engine_version: bool
     windows_save_import: NotRequired[bool]
+    save_view: NotRequired[bool]
+    save_file_management: NotRequired[bool]
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,38 @@ class AssetProvider(Protocol):
     def enumerate(
         self, project: Path, inspection: Inspection, check: Callable[[], None]
     ) -> tuple[dict[str, dict], list[dict]]: ...
+
+
+@dataclass(frozen=True)
+class SaveLocation:
+    scope: Literal["project", "wine"]
+    directory: str
+    path: Path
+
+
+@dataclass(frozen=True)
+class SaveEntry:
+    location: SaveLocation
+    name: str
+    kind: SaveKind
+    slot: int | None
+    members: tuple[str, ...]
+    thumbnail: str | None = None
+
+
+class SaveProvider(Protocol):
+    """Identify one engine's on-disk saves without evaluating their contents."""
+
+    def locations(
+        self, project: Path, inspection: Inspection, *, profile: Path | None = None
+    ) -> list[SaveLocation]: ...
+
+    def entries(self, location: SaveLocation) -> list[SaveEntry]: ...
+
+
+@runtime_checkable
+class SaveUploadProvider(SaveProvider, Protocol):
+    def validate_upload(self, location: SaveLocation, files: dict[str, bytes]) -> SaveEntry: ...
 
 
 class EngineAdapter(Protocol):

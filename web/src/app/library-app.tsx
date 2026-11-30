@@ -22,15 +22,18 @@ import type { ImportController } from '../features/imports/import-controller.js'
 import { AddPage } from '../features/imports/add-page.js';
 import { AssetsPage } from '../features/assets/assets-page.js';
 import { SavesPage } from '../features/saves/saves-page.js';
-import { WindowsSavesPage } from '../features/saves/windows-saves-page.js';
+import { SaveFilesPage } from '../features/saves/save-files-page.js';
 
 function visibleProjectRoute(route: ContentRoute, capabilities: ProjectCapabilities): ContentRoute {
   if (
     (route.tab === 'assets' && !capabilities.assets) ||
-    (route.tab === 'saves' && !capabilities.save_management && !capabilities.windows_save_import)
+    (route.tab === 'saves' &&
+      !capabilities.save_management &&
+      !capabilities.windows_save_import &&
+      !capabilities.save_view)
   )
     return { ...route, tab: 'info', view: 'home' };
-  if (route.tab === 'saves' && capabilities.windows_save_import) {
+  if (route.tab === 'saves' && (capabilities.save_view || capabilities.windows_save_import)) {
     return { ...route, view: 'home' };
   }
   if (route.view === 'migrate' && !capabilities.save_migration) return { ...route, view: 'home' };
@@ -206,10 +209,13 @@ export function LibraryApp({
                 route={route}
               />
             )}
-            {game.capabilities.windows_save_import ? (
-              <WindowsSavesPage
+            {game.capabilities.save_view || game.capabilities.windows_save_import ? (
+              <SaveFilesPage
                 projectId={game.project_id}
                 active={route.tab === 'saves'}
+                canView={!!game.capabilities.save_view}
+                canManage={!!game.capabilities.save_file_management}
+                windowsImport={!!game.capabilities.windows_save_import}
                 sessionBlocksWrites={
                   state.starting === game.project_id ||
                   state.session.state === 'recovering' ||

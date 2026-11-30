@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 import time
 from copy import copy
+from typing import Literal
 from uuid import uuid4
 
 from vn_stream.i18n import text
@@ -16,6 +17,7 @@ from vn_stream.storage.database import Database
 CHUNK = 8 * 1024**2
 SAVE_UPLOAD_MAX_BYTES = 64 * 1024**2
 SAVE_UPLOAD_MAX_FILES = 1024
+SAVE_ZIP_OVERHEAD = 64 * 1024
 
 
 class DirectoryUploadError(ValueError):
@@ -25,25 +27,28 @@ class DirectoryUploadError(ValueError):
 
 
 class DirectoryUploads:
-    def __init__(self, library, jobs, *, project_saves=False):
+    def __init__(self, library, jobs, *, save_scope: Literal["windows", "native"] | None = None):
         self.jobs = jobs
         self.scope = ""
-        self.project_saves = project_saves
+        self.save_scope = save_scope
+        self.project_saves = save_scope is not None
+        self.max_save_files = 2 if save_scope == "native" else SAVE_UPLOAD_MAX_FILES
         self.db = (
-            Database(library.data / "database/windows-save-uploads.sqlite3")
-            if project_saves
+            Database(library.data / f"database/{save_scope}-save-uploads.sqlite3")
+            if self.project_saves
             else library.db
         )
         self.root = (
-            library.data / "uploads/windows-saves"
-            if project_saves
+            library.data / f"uploads/{save_scope}-saves"
+            if self.project_saves
             else library.library_root / ".vn-stream-uploads"
         )
-        self.scope_clause = "scope = ?" if project_saves else "'' = ?"
+        self.scope_clause = "scope = ?" if self.project_saves else "'' = ?"
         self.root.mkdir(mode=0o700, exist_ok=True)
         self.maximum = min(
             int(os.environ.get("VN_STREAM_UPLOAD_MAX_BYTES", 20 * 1024**3)), 20 * 1024**3
         )
+        self.payload_maximum = self.maximum
         with self.db.transaction() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS directory_uploads (
@@ -76,8 +81,11 @@ class DirectoryUploads:
             raise ValueError(text("content.invalid"))
         self.valid_id(project_id)
         uploads = copy(self)
-        uploads.scope = "windows-saves:" + project_id
+        uploads.scope = f"{self.save_scope}-saves:{project_id}"
         uploads.maximum = min(self.maximum, SAVE_UPLOAD_MAX_BYTES)
+        uploads.payload_maximum = uploads.maximum
+        if self.save_scope == "native":
+            uploads.maximum += SAVE_ZIP_OVERHEAD
         return uploads
 
     @staticmethod
@@ -128,7 +136,7 @@ class DirectoryUploads:
 
     def create(self, name, file_count, total_bytes):
         self.safe_path(name, name=True)
-        if total_bytes > self.maximum or (self.scope and file_count > SAVE_UPLOAD_MAX_FILES):
+        if total_bytes > self.maximum or (self.scope and file_count > self.max_save_files):
             raise DirectoryUploadError(413, text("errors.theFolderUploadExceedsTheSizeLimit"))
         with self.db.transaction() as db:
             old = list(

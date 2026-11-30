@@ -408,6 +408,10 @@ export type Capabilities = {
      */
     save_editing: boolean;
     /**
+     * Save File Management
+     */
+    save_file_management?: boolean;
+    /**
      * Save Management
      */
     save_management: boolean;
@@ -415,6 +419,10 @@ export type Capabilities = {
      * Save Migration
      */
     save_migration: boolean;
+    /**
+     * Save View
+     */
+    save_view?: boolean;
     /**
      * Uses Original Engine Version
      */
@@ -1772,6 +1780,188 @@ export type SaveField = {
 };
 
 /**
+ * SaveFilesChange
+ */
+export type SaveFilesChange = {
+    /**
+     * Action
+     */
+    action: 'add' | 'replace' | 'remove';
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+};
+
+/**
+ * SaveFilesDelete
+ */
+export type SaveFilesDelete = {
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Revision
+     */
+    revision: string;
+};
+
+/**
+ * SaveFilesEntry
+ */
+export type SaveFilesEntry = {
+    /**
+     * Has Thumbnail
+     */
+    has_thumbnail: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'slot' | 'quick' | 'continue' | 'system';
+    /**
+     * Modified At
+     */
+    modified_at: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Scope
+     */
+    scope: 'project' | 'wine';
+    /**
+     * Size Bytes
+     */
+    size_bytes: number;
+    /**
+     * Slot
+     */
+    slot: number | null;
+};
+
+/**
+ * SaveFilesPreview
+ */
+export type SaveFilesPreview = {
+    /**
+     * Files
+     */
+    files: Array<SaveFilesChange>;
+    /**
+     * Revision
+     */
+    revision: string;
+    /**
+     * System
+     */
+    system: boolean;
+    /**
+     * Target Label
+     */
+    target_label: string;
+};
+
+/**
+ * SaveFilesResult
+ */
+export type SaveFilesResult = {
+    /**
+     * Backup Id
+     */
+    backup_id: string | null;
+};
+
+/**
+ * SaveFilesStatus
+ */
+export type SaveFilesStatus = {
+    /**
+     * Entries
+     */
+    entries: Array<SaveFilesEntry>;
+    /**
+     * Targets
+     */
+    targets: Array<SaveFilesTarget>;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+    /**
+     * Writable
+     */
+    writable: boolean;
+};
+
+/**
+ * SaveFilesTarget
+ */
+export type SaveFilesTarget = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Scope
+     */
+    scope: 'project' | 'wine';
+};
+
+/**
+ * SaveFilesUpload
+ */
+export type SaveFilesUpload = {
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Revision
+     */
+    revision: string;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Upload Id
+     */
+    upload_id: string;
+};
+
+/**
+ * SaveFilesUploadSource
+ */
+export type SaveFilesUploadSource = {
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Upload Id
+     */
+    upload_id: string;
+};
+
+/**
  * SaveListing
  */
 export type SaveListing = {
@@ -2143,6 +2333,27 @@ export type SuccessProject = {
  */
 export type SuccessSaveBackup = {
     data: SaveBackup;
+};
+
+/**
+ * Success[SaveFilesPreview]
+ */
+export type SuccessSaveFilesPreview = {
+    data: SaveFilesPreview;
+};
+
+/**
+ * Success[SaveFilesResult]
+ */
+export type SuccessSaveFilesResult = {
+    data: SaveFilesResult;
+};
+
+/**
+ * Success[SaveFilesStatus]
+ */
+export type SuccessSaveFilesStatus = {
+    data: SaveFilesStatus;
 };
 
 /**
@@ -4288,6 +4499,1058 @@ export type SetProjectNameApiV2ProjectsProjectIdNamePutResponses = {
 };
 
 export type SetProjectNameApiV2ProjectsProjectIdNamePutResponse = SetProjectNameApiV2ProjectsProjectIdNamePutResponses[keyof SetProjectNameApiV2ProjectsProjectIdNamePutResponses];
+
+export type ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files';
+};
+
+export type ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetError = ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetErrors[keyof ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetErrors];
+
+export type ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessSaveFilesStatus;
+};
+
+export type ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetResponse = ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetResponses[keyof ListSaveFilesApiV2ProjectsProjectIdSaveFilesGetResponses];
+
+export type DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+        /**
+         * Backup Id
+         */
+        backup_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/backups/{backup_id}';
+};
+
+export type DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetError = DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetErrors[keyof DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetErrors];
+
+export type DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetResponse = DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetResponses[keyof DownloadSaveFileBackupApiV2ProjectsProjectIdSaveFilesBackupsBackupIdGetResponses];
+
+export type UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostData = {
+    body: SaveFilesUpload;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/upload';
+};
+
+export type UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostError = UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostErrors[keyof UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostErrors];
+
+export type UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessSaveFilesResult;
+};
+
+export type UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostResponse = UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostResponses[keyof UploadSaveFilesApiV2ProjectsProjectIdSaveFilesUploadPostResponses];
+
+export type PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostData = {
+    body: SaveFilesUploadSource;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/upload-preview';
+};
+
+export type PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostError = PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostErrors[keyof PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostErrors];
+
+export type PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessSaveFilesPreview;
+};
+
+export type PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostResponse = PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostResponses[keyof PreviewSaveFileUploadApiV2ProjectsProjectIdSaveFilesUploadPreviewPostResponses];
+
+export type CreateApiV2ProjectsProjectIdSaveFilesUploadsPostData = {
+    body: DirectoryRequest;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/uploads';
+};
+
+export type CreateApiV2ProjectsProjectIdSaveFilesUploadsPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type CreateApiV2ProjectsProjectIdSaveFilesUploadsPostError = CreateApiV2ProjectsProjectIdSaveFilesUploadsPostErrors[keyof CreateApiV2ProjectsProjectIdSaveFilesUploadsPostErrors];
+
+export type CreateApiV2ProjectsProjectIdSaveFilesUploadsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: SuccessDirectoryUpload;
+};
+
+export type CreateApiV2ProjectsProjectIdSaveFilesUploadsPostResponse = CreateApiV2ProjectsProjectIdSaveFilesUploadsPostResponses[keyof CreateApiV2ProjectsProjectIdSaveFilesUploadsPostResponses];
+
+export type ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/uploads/active';
+};
+
+export type ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetError = ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetErrors[keyof ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetErrors];
+
+export type ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessUnionDirectoryUploadNoneType;
+};
+
+export type ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetResponse = ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetResponses[keyof ActiveApiV2ProjectsProjectIdSaveFilesUploadsActiveGetResponses];
+
+export type CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/uploads/{uid}';
+};
+
+export type CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteError = CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteErrors[keyof CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteErrors];
+
+export type CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessCancellation;
+};
+
+export type CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteResponse = CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteResponses[keyof CancelApiV2ProjectsProjectIdSaveFilesUploadsUidDeleteResponses];
+
+export type StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: {
+        /**
+         * Cursor
+         */
+        cursor?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v2/projects/{project_id}/save-files/uploads/{uid}';
+};
+
+export type StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetError = StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetErrors[keyof StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetErrors];
+
+export type StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryUpload;
+};
+
+export type StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetResponse = StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetResponses[keyof StatusApiV2ProjectsProjectIdSaveFilesUploadsUidGetResponses];
+
+export type CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/uploads/{uid}/complete';
+};
+
+export type CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostError = CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostErrors[keyof CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostErrors];
+
+export type CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryUpload;
+};
+
+export type CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostResponse = CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostResponses[keyof CompleteApiV2ProjectsProjectIdSaveFilesUploadsUidCompletePostResponses];
+
+export type AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * File Id
+         */
+        file_id: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query: {
+        /**
+         * Offset Bytes
+         */
+        offset_bytes: number;
+    };
+    url: '/api/v2/projects/{project_id}/save-files/uploads/{uid}/files/{file_id}';
+};
+
+export type AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutError = AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutErrors[keyof AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutErrors];
+
+export type AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryFile;
+};
+
+export type AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutResponse = AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutResponses[keyof AppendApiV2ProjectsProjectIdSaveFilesUploadsUidFilesFileIdPutResponses];
+
+export type ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostData = {
+    body: ManifestBatch;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/uploads/{uid}/manifest';
+};
+
+export type ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostError = ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostErrors[keyof ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostErrors];
+
+export type ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryFiles;
+};
+
+export type ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostResponse = ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostResponses[keyof ManifestApiV2ProjectsProjectIdSaveFilesUploadsUidManifestPostResponses];
+
+export type SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostData = {
+    body?: never;
+    path: {
+        /**
+         * Uid
+         */
+        uid: string;
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/uploads/{uid}/seal';
+};
+
+export type SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostError = SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostErrors[keyof SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostErrors];
+
+export type SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessDirectoryUpload;
+};
+
+export type SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostResponse = SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostResponses[keyof SealApiV2ProjectsProjectIdSaveFilesUploadsUidSealPostResponses];
+
+export type DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteData = {
+    body: SaveFilesDelete;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+        /**
+         * Uid
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/{uid}';
+};
+
+export type DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteError = DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteErrors[keyof DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteErrors];
+
+export type DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessSaveFilesResult;
+};
+
+export type DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteResponse = DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteResponses[keyof DeleteSaveFilesApiV2ProjectsProjectIdSaveFilesUidDeleteResponses];
+
+export type PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+        /**
+         * Uid
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/{uid}/delete-preview';
+};
+
+export type PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetError = PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetErrors[keyof PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetErrors];
+
+export type PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessSaveFilesPreview;
+};
+
+export type PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetResponse = PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetResponses[keyof PreviewSaveFileDeleteApiV2ProjectsProjectIdSaveFilesUidDeletePreviewGetResponses];
+
+export type DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+        /**
+         * Uid
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/{uid}/download';
+};
+
+export type DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetError = DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetErrors[keyof DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetErrors];
+
+export type DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Blob | File;
+};
+
+export type DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetResponse = DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetResponses[keyof DownloadSaveFilesApiV2ProjectsProjectIdSaveFilesUidDownloadGetResponses];
+
+export type SaveFileThumbnailApiV2ProjectsProjectIdSaveFilesUidThumbnailGetData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+        /**
+         * Uid
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{project_id}/save-files/{uid}/thumbnail';
+};
+
+export type SaveFileThumbnailApiV2ProjectsProjectIdSaveFilesUidThumbnailGetErrors = {
+    /**
+     * Bad Request
+     */
+    400: Failure;
+    /**
+     * Unauthorized
+     */
+    401: Failure;
+    /**
+     * Forbidden
+     */
+    403: Failure;
+    /**
+     * Not Found
+     */
+    404: Failure;
+    /**
+     * Conflict
+     */
+    409: Failure;
+    /**
+     * Request Entity Too Large
+     */
+    413: Failure;
+    /**
+     * Unsupported Media Type
+     */
+    415: Failure;
+    /**
+     * Unprocessable Entity
+     */
+    422: Failure;
+    /**
+     * Internal Server Error
+     */
+    500: Failure;
+};
+
+export type SaveFileThumbnailApiV2ProjectsProjectIdSaveFilesUidThumbnailGetError = SaveFileThumbnailApiV2ProjectsProjectIdSaveFilesUidThumbnailGetErrors[keyof SaveFileThumbnailApiV2ProjectsProjectIdSaveFilesUidThumbnailGetErrors];
+
+export type SaveFileThumbnailApiV2ProjectsProjectIdSaveFilesUidThumbnailGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type ListSavesApiV2ProjectsProjectIdSavesGetData = {
     body?: never;

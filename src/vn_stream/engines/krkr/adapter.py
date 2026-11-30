@@ -5,6 +5,7 @@ from vn_stream.runtimes.native import resolve_native_runtime
 from .assets import PROVIDER
 from .inspection import CAPABILITIES, inspect_project
 from .launch import prepare_launch
+from .saves import PROVIDER as SAVE_PROVIDER
 
 
 class KrkrAdapter:
@@ -25,6 +26,7 @@ class KrkrAdapter:
     display_name_key = "engine.name.krkr"
     capabilities = CAPABILITIES
     asset_provider = PROVIDER
+    save_provider = SAVE_PROVIDER
     inspect_project = staticmethod(inspect_project)
     resolve_runtime = staticmethod(resolve_native_runtime)
     prepare_launch = staticmethod(prepare_launch)

@@ -26,6 +26,8 @@ Windows games with the `windows_save_import` capability have a **Saves** tab for
 
 The destination list includes existing `save`, `saves` and `savedata` directories at the game root and folders under the game's Wine Documents, AppData and Saved Games directories. Each upload accepts up to 1,024 files and 64 MiB, subject to the server's upload limit. The `/api/v2/projects/{project_id}/windows-saves` endpoints list destinations, receive the resumable folder upload, preview and apply the import, and download the resulting backup.
 
+ONScripter, Kirikiri and Windows projects with `save_view` list recognized saves and available thumbnails through `/api/v2/projects/{project_id}/save-files`. The list shows where each item was found. The `save_file_management` capability enables downloading an original file or a ZIP of its group, uploading one save and its companion or a single-save ZIP, and deleting one group. Stop the game before confirming a write. The preview identifies changed files, and the result links to a backup when the operation replaced or removed files.
+
 ### When a public field changes
 
 Edit the FastAPI response or request model and its producer. From the repository root, run the generator, verify the result, then typecheck its consumers.

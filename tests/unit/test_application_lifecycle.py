@@ -52,6 +52,7 @@ def test_shutdown_failure_does_not_skip_other_resources():
             migrations=SimpleNamespace(close=lambda: close("migrations")),
         ),
         windows_saves=None,
+        save_files=None,
         queries=None,
         launcher=None,
         lease=SimpleNamespace(close=lambda: close("lease")),

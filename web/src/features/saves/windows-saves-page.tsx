@@ -26,10 +26,12 @@ export function WindowsSavesPage({
   projectId,
   active,
   sessionBlocksWrites,
+  onApplied,
 }: {
   projectId: string;
   active: boolean;
   sessionBlocksWrites: boolean;
+  onApplied?: () => void;
 }) {
   const path = windowsSavesPath(projectId);
   const folderInput = useRef<HTMLInputElement>(null);
@@ -145,6 +147,7 @@ export function WindowsSavesPage({
       setResult(data);
       setReview(null);
       reload();
+      onApplied?.();
     } catch (error) {
       const reason = messageOf(error, 'common.networkFailed');
       setError(reason);
@@ -180,7 +183,7 @@ export function WindowsSavesPage({
           )}
           {bundledTarget && (
             <Card size="small">
-              <div className="vn-windows-saves-fields">
+              <div className="vn-save-file-fields">
                 <Typography.Text>{t('windowsSaves.bundledNote')}</Typography.Text>
                 <Button
                   disabled={locked}
@@ -192,7 +195,7 @@ export function WindowsSavesPage({
             </Card>
           )}
           <Card size="small" title={t('windowsSaves.personal')}>
-            <div className="vn-windows-saves-fields">
+            <div className="vn-save-file-fields">
               <input
                 ref={folderInput}
                 type="file"
@@ -222,7 +225,7 @@ export function WindowsSavesPage({
                 )}
               </Space>
               {directory.name && (
-                <Typography.Text className="vn-windows-save-path">
+                <Typography.Text className="vn-save-file-path">
                   {directory.name} · {bytes(directory.total)}
                 </Typography.Text>
               )}
@@ -320,12 +323,12 @@ function ImportReview({
   const title = t('windowsSaves.previewTitle', { target: review.target_label });
   return (
     <Card size="small" title={title} className="vn-windows-save-review">
-      <div className="vn-windows-saves-fields">
+      <div className="vn-save-file-fields">
         {overwrites && <Alert type="warning" showIcon title={t('windowsSaves.overwriteNote')} />}
-        <ul className="vn-windows-save-files" tabIndex={0} aria-label={title}>
+        <ul className="vn-save-preview-files" tabIndex={0} aria-label={title}>
           {review.files.map((file) => (
             <li key={file.path}>
-              <span className="vn-windows-save-path">{file.path}</span>
+              <span className="vn-save-file-path">{file.path}</span>
               <Typography.Text type="secondary">{bytes(file.size_bytes)}</Typography.Text>
               <Tag color={file.conflict ? 'warning' : 'success'}>
                 {t(file.conflict ? 'windowsSaves.overwrite' : 'windowsSaves.newFile')}

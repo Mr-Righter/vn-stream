@@ -14,6 +14,7 @@ from vn_stream.api.routes.authentication import install_auth
 from vn_stream.api.routes.directory_uploads import directory_upload_routes
 from vn_stream.api.routes.imports import import_job_routes
 from vn_stream.api.routes.player import player_routes
+from vn_stream.api.routes.save_files import save_file_routes
 from vn_stream.api.routes.transfers import transfer_routes
 from vn_stream.api.routes.web_app import web_app_routes
 from vn_stream.api.routes.windows_saves import windows_save_routes
@@ -251,6 +252,7 @@ def create_app(
     app.include_router(import_job_routes(jobs))
     app.include_router(directory_upload_routes(jobs))
     app.include_router(windows_save_routes(services.windows_saves, jobs))
+    app.include_router(save_file_routes(services.save_files, jobs))
 
     def perform_import(path, password, *, uploaded=False, engine_id=None):
         try:
