@@ -1,3 +1,4 @@
+import json
 import sys
 import time
 from pathlib import Path
@@ -5,7 +6,34 @@ from pathlib import Path
 import pytest
 
 from vn_stream.engines.contracts import LaunchPlan
+from vn_stream.i18n import localize_payload
 from vn_stream.sessions.supervisor import SessionManager
+from vn_stream.sessions.worker import write_state
+from vn_stream.streaming.window_canvas import WindowCanvas
+
+
+def test_pending_window_notice_survives_the_session_record(tmp_path):
+    canvas = WindowCanvas(tmp_path, "windows-session", apply=lambda w, h: (w, h), now=0)
+    assert canvas.poll(now=5)
+    assert canvas.status["state"] == "fallback"
+    assert canvas.status["ready"] is False
+
+    path = tmp_path / "session.json"
+    write_state(path, {"display": canvas.status})
+    record = json.loads(path.read_text())
+    for locale, expected in (
+        ("zh-CN", "正在等待游戏窗口，启动进程尚未提供可显示的窗口。"),
+        ("en", "Waiting for a game window. The process has not provided a visible window yet."),
+    ):
+        display = localize_payload(record, locale)["display"]
+        assert display["notice"] == expected
+        assert display["messages"]["notice"] == {"code": "engine.windowWaiting", "params": {}}
+
+    canvas.status["notice"] = None
+    write_state(path, {"display": canvas.status})
+    display = json.loads(path.read_text())["display"]
+    assert display["notice"] is None
+    assert "messages" not in display
 
 
 def test_start_is_idempotent_and_other_game_conflicts(tmp_path):

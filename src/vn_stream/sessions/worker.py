@@ -1,7 +1,7 @@
 """Own the game group independently, so API death cannot bypass cleanup.
 
-This file is launched directly by the service interpreter. It deliberately uses
-only the standard library, without importing any game or SDK Python modules.
+This file is launched directly by the service interpreter and never imports
+game or SDK Python modules.
 """
 
 import json
@@ -28,6 +28,10 @@ def process_scope() -> dict | None:
 
 
 def write_state(path: Path, state: dict):
+    if "display" in state:
+        from vn_stream.i18n import durable_messages
+
+        state = {**state, "display": durable_messages(state["display"])}
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(state), encoding="utf-8")
     temporary.replace(path)
